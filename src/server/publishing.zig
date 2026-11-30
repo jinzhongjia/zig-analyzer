@@ -247,28 +247,62 @@ fn editGeneration(server: *Server, file: Vfs.FileId) u64 {
     return if (server.edits.get(file)) |e| e.generation else 0;
 }
 
-/// Size of the type information: the InternPool's bytes and the keys of the type-information
-/// queries (see `sema_queries`)
-pub const SemaUsage = struct { bytes: usize = 0, keys: usize = 0 };
+/// Size of the type information: the InternPool's bytes, the keys of the type-information queries
+/// (see `sema_queries`), and the reclaim generation they were read at (see
+/// `Server.sema_reclaim_generation`)
+pub const SemaUsage = struct { bytes: usize = 0, keys: usize = 0, generation: u64 = 0 };
 
 pub fn semaUsage(server: *Server) SemaUsage {
-    return .{ .bytes = server.ip.bytes(), .keys = semaKeys(server) };
+    server.db.rw.lockSharedUncancelable(server.io);
+    defer server.db.rw.unlockShared(server.io);
+    return semaUsageLocked(server);
+}
+
+/// Same as `semaUsage`; the caller already holds a read or write transaction.
+/// A reclaim holds the write transaction, so it cannot run between this snapshot and another one
+/// taken in the same read transaction.
+pub fn semaUsageLocked(server: *Server) SemaUsage {
+    return .{
+        .bytes = server.ip.bytes(),
+        .keys = semaKeysLocked(server),
+        .generation = server.sema_reclaim_generation.load(.monotonic),
+    };
+}
+
+/// Keeps a unit's growth baseline unless a reclaim has discarded the generation it refers to.
+/// Growth recorded before that reclaim remains in `sema_peak_growth`. The caller holds a read
+/// transaction.
+pub fn rebaseSemaStartLocked(server: *Server, start: SemaUsage) SemaUsage {
+    const now = semaUsageLocked(server);
+    return if (now.generation == start.generation) start else now;
+}
+
+/// Records growth between two usage snapshots from the same reclaim generation. Request and
+/// publish reads take both snapshots under the read lock and record after it ends, so a reclaim
+/// before that call cannot discard the measured growth.
+pub fn recordSemaGrowth(server: *Server, start: SemaUsage, now: SemaUsage) void {
+    if (now.generation != start.generation) return;
+    _ = server.sema_peak_growth.bytes.fetchMax(now.bytes -| start.bytes, .monotonic);
+    _ = server.sema_peak_growth.keys.fetchMax(now.keys -| start.keys, .monotonic);
 }
 
 /// Reclaims type information (see `resetSema`) when the InternPool exceeds
 /// `sema.max_intern_pool_mb` or the type-information queries have more than `sema_reset_keys`
 /// keys, and in both cases twice the most that one request or publish has added (see
 /// `sema_peak_growth`). Called when a request or a diagnostics publish that started at `start`
-/// finishes, outside read transactions.
+/// finishes, outside read transactions. Growth sampled in its read transaction is recorded before
+/// its response is sent; this also accounts for growth outside that transaction.
 pub fn maybeResetSema(server: *Server, start: SemaUsage) void {
     const limit = server.config.load(.acquire).max_intern_pool_mb;
     if (limit == 0) return;
     const now = semaUsage(server);
-    // A reclaim in the meantime counts as no growth
-    const peak_bytes = server.sema_peak_growth.bytes.fetchMax(now.bytes -| start.bytes, .monotonic);
-    const peak_keys = server.sema_peak_growth.keys.fetchMax(now.keys -| start.keys, .monotonic);
-    const limit_bytes = @max(@as(usize, limit) * 1024 * 1024, 2 * @max(peak_bytes, now.bytes -| start.bytes));
-    const limit_keys = @max(sema_reset_keys, 2 * @max(peak_keys, now.keys -| start.keys));
+    recordSemaGrowth(server, start, now);
+    const peak_bytes = server.sema_peak_growth.bytes.load(.monotonic);
+    const peak_keys = server.sema_peak_growth.keys.load(.monotonic);
+    const growth_bytes = if (now.generation == start.generation) now.bytes -| start.bytes else 0;
+    const growth_keys = if (now.generation == start.generation) now.keys -| start.keys else 0;
+    const limit_bytes = @max(@as(usize, limit) * 1024 * 1024, 2 * @max(peak_bytes, growth_bytes));
+    const limit_keys = @max(sema_reset_keys, 2 * @max(peak_keys, growth_keys));
     if (now.bytes < limit_bytes and now.keys < limit_keys) return;
     if (!server.db.tryBeginWrite()) return;
     defer server.db.endWrite();
@@ -286,13 +320,7 @@ const sema_reset_keys = 200_000;
 /// Queries cleared by a whole-generation reclaim
 const sema_queries = .{ database.sema.Infer, database.sema.LocalValue, database.sema.LocalEval, database.sema.CapturedVar, database.sema.SignatureInst, database.sema.DeclType, database.sema.CallEval, database.sema.ComptimeOnly, database.sema.ErrorSetOf, database.sema.InactiveRanges, database.sema.ZonValue, database.sema.ZonImports, database.sema.ZonResultType, database.ide_db.seed.Query, database.ide_db.seed.Instances, database.ide_db.seed.AllInstances, database.ide_db.seed.GenericCallers, database.ide_db.seed.RootCallers, database.ide_db.seed.CallsIn };
 
-fn semaKeys(server: *Server) usize {
-    var n: usize = 0;
-    inline for (sema_queries) |Q| n += server.db.keyCount(Q);
-    return n;
-}
-
-/// Same as `semaKeys`; the caller holds a write transaction
+/// The caller holds a read or write transaction
 fn semaKeysLocked(server: *Server) usize {
     var n: usize = 0;
     inline for (sema_queries) |Q| n += server.db.keyCountLocked(Q);
@@ -323,7 +351,16 @@ fn resetSemaLocked(server: *Server) void {
     const keys = semaKeysLocked(server);
     server.db.resetQueries(&sema_queries);
     server.ip.reset() catch return log.err("out of memory while resetting the intern pool", .{});
+    _ = server.sema_reclaim_generation.fetchAdd(1, .monotonic);
     log.info("reclaimed type information ({d} MB in the intern pool, {d} keys)", .{ before / (1024 * 1024), keys });
+}
+
+/// Ends a diagnostics read transaction and records the growth sampled within it. Recording after
+/// `ctx.end()` keeps a reclaim between the two from discarding the publish's growth.
+fn endPublishRead(server: *Server, ctx: *Db.Ctx, start: SemaUsage) void {
+    const end = semaUsageLocked(server);
+    ctx.end();
+    recordSemaGrowth(server, start, end);
 }
 
 /// `generation`: the edit generation that an edit-triggered publish is for. When interrupted, it
@@ -347,32 +384,34 @@ fn publishNow(server: *Server, file: Vfs.FileId, clear: bool, always: bool, gene
     // result or a file deleted on disk must not be lost because of unrelated edits. Before
     // retrying, wait for the write transaction to take the lock (see `Db.waitPendingWrites`);
     // retrying at once could keep it waiting.
+    var start = semaUsage(server);
     while (true) {
         if (generation) |g| if (editGeneration(server, file) != g) return;
         const prepared = prepareLive(server, file);
         _ = arena_state.reset(.retain_capacity);
         const arena = arena_state.allocator();
         var ctx = server.db.beginRead(arena);
+        start = rebaseSemaStartLocked(server, start);
         // Another edit came in after preparing: prepare again outside the lock instead of running
         // AstGen inside the read transaction (while typing, AstGen may be slower than keystrokes).
         // When preparing failed, the query runs AstGen itself.
         const ready = !prepared or (liveReady(server, &ctx, file) catch |err| switch (err) {
             error.Canceled => {
-                ctx.end();
+                endPublishRead(server, &ctx, start);
                 server.db.waitPendingWrites();
                 continue;
             },
             error.OutOfMemory => true,
         });
         if (!ready) {
-            ctx.end();
+            endPublishRead(server, &ctx, start);
             continue;
         }
         // Take the sequence number before reading state
         // such as compile results (see `sendDiagnostics`)
         const seq = server.publish_seq.fetchAdd(1, .acq_rel);
         const params = file_diagnostics.computeDiagnostics(server, &ctx, arena, file) catch |err| {
-            ctx.end();
+            endPublishRead(server, &ctx, start);
             switch (err) {
                 error.Canceled => {
                     server.db.waitPendingWrites();
@@ -383,7 +422,7 @@ fn publishNow(server: *Server, file: Vfs.FileId, clear: bool, always: bool, gene
         };
         // If the computation swallowed `Canceled`, the result is incomplete: retry as well
         const canceled = if (ctx.checkCanceled()) |_| false else |_| true;
-        ctx.end();
+        endPublishRead(server, &ctx, start);
         if (canceled) {
             server.db.waitPendingWrites();
             continue;
@@ -677,6 +716,28 @@ test "publishFiles: a publish interrupted by write transactions again and again 
     } else |err| if (err != error.EndOfStream) return err;
     try std.testing.expectEqual(1, diagnostics.items.len);
     try std.testing.expect(diagnostics.items[0] > 0);
+}
+
+test "recordSemaGrowth: a reclaim after the snapshots does not erase growth" {
+    const gpa = std.testing.allocator;
+    var out: Io.Writer.Allocating = .init(gpa);
+    defer out.deinit();
+    var writer: transport.Writer = .{ .io = std.testing.io, .inner = &out.writer };
+    var server: Server = undefined;
+    try server.init(std.testing.io, gpa, &writer);
+    defer server.deinit();
+
+    const start = semaUsage(&server);
+    var bits: u16 = 1;
+    while (server.ip.bytes() < start.bytes + 1024 * 1024) : (bits += 1) _ = try server.ip.intType(.unsigned, bits);
+    const end = semaUsage(&server);
+    const growth = end.bytes -| start.bytes;
+    try std.testing.expect(growth > 0);
+    try std.testing.expect(resetSema(&server));
+    try std.testing.expectEqual(start.generation + 1, semaUsage(&server).generation);
+
+    recordSemaGrowth(&server, start, end);
+    try std.testing.expectEqual(growth, server.sema_peak_growth.bytes.load(.monotonic));
 }
 
 /// Whether to publish live diagnostics for the file: it belongs to no project, or one of the

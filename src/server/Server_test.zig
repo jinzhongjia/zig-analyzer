@@ -1094,6 +1094,69 @@ test "type information that one request needs is not reclaimed until it is twice
     try h.notify("exit", {});
 }
 
+test "a request's growth is recorded before its response, so the next request does not reclaim it" {
+    // Guards against a slow request whose growth was recorded only after its response was sent: a
+    // request that finished in between saw the InternPool over the limit and reclaimed what the
+    // first one needed, so every following request inferred it again.
+    const Harness = @import("test_harness.zig").Harness;
+    const Empty = struct {};
+    var h: Harness = undefined;
+    try h.start();
+    defer h.finish();
+    _ = try h.request("initialize", .{ .capabilities = Empty{}, .initializationOptions = .{ .sema = .{ .max_intern_pool_mb = 1 } } });
+    try h.notify("initialized", Empty{});
+    const uri = "untitled:Untitled-9";
+    const text =
+        \\fn List(comptime T: type) type {
+        \\    return struct { items: []T };
+        \\}
+        \\const L = List(u8);
+        \\pub fn main() void {
+        \\    const l: L = undefined;
+        \\    _ = l.items;
+        \\}
+        \\
+    ;
+    try h.notify("textDocument/didOpen", .{ .textDocument = .{ .uri = uri, .languageId = "zig", .version = 1, .text = text } });
+    _ = try h.request("zig-analyzer/waitIdle", {});
+    const at = .{ .textDocument = .{ .uri = uri }, .position = .{ .line = 6, .character = 11 } };
+
+    // Hold the hover in its read transaction while the InternPool is pushed over the limit, so the
+    // growth belongs to this request and not to a request that checked the limit later.
+    var gate: Server.TestGate = .{ .method = "textDocument/hover", .point = .in_read };
+    h.server.hooks.request = &gate;
+    defer h.server.hooks.request = null;
+    defer gate.release.set(testing.io);
+    const big = try h.send("textDocument/hover", at);
+    try gate.entered.wait(testing.io);
+    var bits: u16 = 1;
+    while (h.server.ip.bytes() < 2 * 1024 * 1024) : (bits += 1) _ = try h.server.ip.intType(.unsigned, bits);
+
+    // Hold the hover's response after its read transaction has ended, before it is written: with
+    // the bug, the growth was recorded only after the response, so it is missing here.
+    var response_gate: Server.OnceGate = .{};
+    h.server.hooks.response = &response_gate;
+    defer h.server.hooks.response = null;
+    defer response_gate.release.set(testing.io);
+    gate.release.set(testing.io);
+    try response_gate.entered.wait(testing.io);
+
+    // A following request that adds nothing finishes while the hover is still held: it must see
+    // the hover's growth and not reclaim it.
+    const items = h.server.ip.count();
+    const next = try h.send("textDocument/hover", at);
+    _ = try h.response(next);
+    while (inFlight(&h.server, next)) std.Thread.yield() catch {};
+    try testing.expectEqual(items, h.server.ip.count());
+
+    response_gate.release.set(testing.io);
+    _ = try h.response(big);
+    while (inFlight(&h.server, big)) std.Thread.yield() catch {};
+
+    _ = try h.request("shutdown", {});
+    try h.notify("exit", {});
+}
+
 test "a request whose task starts after a later edit is not answered on the edited text" {
     // Guards against a request sent before a didChange being answered on the text after the
     // change, when its task starts reading only after the main loop has applied the change

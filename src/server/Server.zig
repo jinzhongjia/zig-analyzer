@@ -217,6 +217,10 @@ sema_peak_growth: struct {
     bytes: std.atomic.Value(usize) = .init(0),
     keys: std.atomic.Value(usize) = .init(0),
 } = .{},
+/// Incremented every time type information is reclaimed as a whole generation. Usage snapshots
+/// from before and after a reclaim cannot be compared, but growth sampled within one read
+/// transaction remains recordable after the reclaim (see `publishing.recordSemaGrowth`).
+sema_reclaim_generation: std.atomic.Value(u64) = .init(0),
 /// Files pending publication due to edits (see `publishDebounced`)
 edits_mutex: Io.Mutex = .init,
 edits: std.AutoHashMapUnmanaged(Vfs.FileId, Edit) = .empty,
@@ -469,7 +473,7 @@ pub const Pending = struct {
     /// Preparing `live_file` failed: the handler then computes the live diagnostics itself, as a
     /// publish does when its preparation fails
     live_prepare_failed: bool = false,
-    /// Type information when the task started (see `maybeResetSema`)
+    /// Type information at the start of the current read attempt (see `maybeResetSema`)
     sema_start: SemaUsage = .{},
 };
 
@@ -974,10 +978,13 @@ fn ReadTask(comptime func: anytype, comptime method: []const u8) type {
             const a = attempt_arena.allocator();
             var response: ?[]u8 = null;
             var slow: ?slow_log.Report = null;
+            var sema_end: ?publishing.SemaUsage = null;
             const answered = outcome: {
                 var ctx = server.db.beginReadAt(a, pending.since);
                 ctx.cancel = &pending.cancel;
                 defer ctx.end();
+                pending.sema_start = publishing.rebaseSemaStartLocked(server, pending.sema_start);
+                defer sema_end = publishing.semaUsageLocked(server);
                 server.testGate(method, .in_read, pending);
                 var trace: za.db.Trace = .{ .gpa = a };
                 if (slow_log.traceEnabled(server)) ctx.trace = &trace;
@@ -1000,6 +1007,9 @@ fn ReadTask(comptime func: anytype, comptime method: []const u8) type {
                 response = server.responseBytes(pending.id, result);
                 break :outcome true;
             };
+            // The snapshots were taken under the read lock. Record after it ends and before sending
+            // so that a reclaim cannot discard this request's growth before the next request sees it.
+            if (sema_end) |end| publishing.recordSemaGrowth(server, pending.sema_start, end);
             sendAttempt(server, response, slow);
             return answered;
         }
@@ -1058,6 +1068,7 @@ fn SemanticTask(comptime func: anytype, comptime method: []const u8) type {
             const a = attempt_arena.allocator();
             var response: ?[]u8 = null;
             var slow: ?slow_log.Report = null;
+            var sema_end: ?publishing.SemaUsage = null;
             var semantic_send_locked = false;
             defer if (semantic_send_locked) server.semantic_send.unlock(server.io);
             const next = outcome: {
@@ -1070,6 +1081,8 @@ fn SemanticTask(comptime func: anytype, comptime method: []const u8) type {
                 if (waited_for_projects) if (pending.document) |d| {
                     if (ctx.inputChangedAt(FileText, d.file) == d.text_changed_at) ctx.stale = false;
                 };
+                pending.sema_start = publishing.rebaseSemaStartLocked(server, pending.sema_start);
+                defer sema_end = publishing.semaUsageLocked(server);
                 server.testGate(method, .in_read, pending);
                 var trace: za.db.Trace = .{ .gpa = a };
                 if (slow_log.traceEnabled(server)) ctx.trace = &trace;
@@ -1107,6 +1120,8 @@ fn SemanticTask(comptime func: anytype, comptime method: []const u8) type {
                 }
                 break :outcome .answered;
             };
+            // As in ReadTask: record the growth sampled under the read lock before sending.
+            if (sema_end) |end| publishing.recordSemaGrowth(server, pending.sema_start, end);
             sendAttempt(server, response, slow);
             return next;
         }
@@ -1152,10 +1167,13 @@ fn FormattingTask(comptime func: anytype, comptime method: []const u8) type {
             var response: ?[]u8 = null;
             var slow: ?slow_log.Report = null;
             var input: ?requests.document.FormattingInput = null;
+            var sema_end: ?publishing.SemaUsage = null;
             const answered = outcome: {
                 var ctx = server.db.beginReadAt(a, pending.since);
                 ctx.cancel = &pending.cancel;
                 defer ctx.end();
+                pending.sema_start = publishing.rebaseSemaStartLocked(server, pending.sema_start);
+                defer sema_end = publishing.semaUsageLocked(server);
                 server.testGate(method, .in_read, pending);
                 var trace: za.db.Trace = .{ .gpa = a };
                 if (slow_log.traceEnabled(server)) ctx.trace = &trace;
@@ -1178,6 +1196,9 @@ fn FormattingTask(comptime func: anytype, comptime method: []const u8) type {
                 if (input == null) response = server.responseBytes(pending.id, @as(?[]const types.TextEdit, null));
                 break :outcome true;
             };
+            // As in ReadTask: record the growth sampled under the read lock before sending (the
+            // formatting itself adds no type information).
+            if (sema_end) |end| publishing.recordSemaGrowth(server, pending.sema_start, end);
             if (!answered) {
                 if (slow) |report| slow_log.logReport(report);
                 return false;
