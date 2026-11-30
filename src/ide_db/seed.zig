@@ -616,7 +616,7 @@ fn evaluatedCallIn(r: *Resolver, owner: hir.OwnerKey, body: *const Body, res: *c
     if (res.exprs.len != body.exprs.len) return null;
     const ip = r.ctx.db.env.ip;
     for (body.exprs, 0..) |expr, ei| {
-        const call_e: Body.ExprId = @enumFromInt(ei);
+        const call_e: Body.ExprId = @fromBackingInt(@intCast(ei));
         const c = switch (expr) {
             .call => |c| c,
             else => continue,
