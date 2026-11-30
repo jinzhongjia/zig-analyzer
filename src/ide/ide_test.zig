@@ -1892,6 +1892,58 @@ test "completion item kinds in generic bodies follow a call site and fall back w
     }
 }
 
+test "member completion in a generic function called with a comptime loop counter" {
+    // The instance of `paramName` takes `n`, which only an evaluation of the loop in `service`
+    // knows; completion on `T.` and `names.` lists nothing without it.
+    const text =
+        \\const Svc = struct {
+        \\    pub const params = .{ .say = .{"what"} };
+        \\    pub fn say(self: *Svc, what: []const u8) void {
+        \\        _ = self;
+        \\        _ = what;
+        \\    }
+        \\};
+        \\fn paramName(comptime T: type, comptime method: []const u8, comptime i: usize) []const u8 {
+        \\    const names = @field(T.@1, method);
+        \\    return if (i < names.@2) names[i] else "arg";
+        \\}
+        \\fn service(comptime T: type) []const u8 {
+        \\    comptime {
+        \\        var out: []const u8 = "";
+        \\        var n = 0;
+        \\        const methods: []const []const u8 = &.{ "say", "say" };
+        \\        for (methods) |m| {
+        \\            out = out ++ paramName(T, m, n);
+        \\            n += 1;
+        \\        }
+        \\        return out;
+        \\    }
+        \\}
+        \\const s = service(Svc);
+        \\
+    ;
+    for ([_]struct { []const u8, []const u8 }{ .{ "@1", "params" }, .{ "@2", "len" } }) |c| {
+        var w: World = undefined;
+        try w.init();
+        defer w.deinit();
+        // The cursor is after the `.`, before the member name
+        var marked = try std.mem.replaceOwned(u8, w.arena.allocator(), text, "@1", if (c[0][1] == '1') "<|>params" else "params");
+        marked = try std.mem.replaceOwned(u8, w.arena.allocator(), marked, "@2", if (c[0][1] == '2') "<|>len" else "len");
+        const f = try w.fixture(try std.mem.concat(w.arena.allocator(), u8, &.{ "//- /p/main.zig module:app\n", marked }));
+        var ctx = w.db.beginRead(w.arena.allocator());
+        defer ctx.end();
+        var r = resolver(&w, &ctx);
+        const at = f.cursor.?;
+        const items = (try completion.complete(&r, at.file, at.offset, .{ .auto_import = false })).items;
+        for (items) |it| {
+            if (std.mem.eql(u8, it.label, c[1])) break;
+        } else {
+            std.debug.print("`{s}` not offered\n", .{c[1]});
+            return error.MissingCompletion;
+        }
+    }
+}
+
 test "selected function completions resolve to the signature as written in the source" {
     const text =
         \\const Point = struct {

@@ -7773,6 +7773,19 @@ test "concatenation follows the compiler" {
     });
 }
 
+test "appending strings to a comptime slice of strings keeps the value" {
+    // A string element of a `++` operand used to stop the evaluation instead of coercing to the
+    // slice element type. Expected values are the results of zig 0.17.1.
+    try expectTypes(
+        \\const names = blk: {
+        \\    var n: []const []const u8 = &.{};
+        \\    for ([_][]const u8{ "a", "bc" }) |x| n = n ++ .{x};
+        \\    n = n ++ .{"lit"};
+        \\    break :blk n;
+        \\};
+    , &.{.{ "names", "[]const []const u8 = &.{ \"a\", \"bc\", \"lit\" }" }});
+}
+
 test "a tuple concatenated with an array takes the array's element type" {
     // `.{ 1, 2 } ++ [1]u8{3}` built a tuple of mixed field types.
     // Expected values are the results of zig 0.17.1.
