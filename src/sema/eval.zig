@@ -237,6 +237,41 @@ fn runUntil(r: *Resolver, scratch: *std.heap.ArenaAllocator, owner: hir.OwnerKey
     return stop.value orelse .unknown;
 }
 
+pub const CallArgs = struct { values: []const TypedValue, arity: usize, count: usize };
+
+/// Evaluated arguments of every execution of call expression `target` in function `owner` under
+/// `inst`, including a method receiver. The interpreter runs the statements and loop iterations,
+/// so locals that inference leaves unknown (such as a loop counter) are exact.
+pub fn callArgsAll(r: *Resolver, owner: hir.OwnerKey, inst: Index, body: *const Body, target: ExprId) Error!CallArgs {
+    const ip = r.ctx.db.env.ip;
+    const key = switch (ip.key(inst)) {
+        .instance => |i| i,
+        else => return .{ .values = &.{}, .arity = 0, .count = 0 },
+    };
+    if (key.file != owner.file or key.decl != owner.item) return .{ .values = &.{}, .arity = 0, .count = 0 };
+    const scope = try queries.enterContext(r, owner.file, inst);
+    defer scope.leave();
+    var arena: std.heap.ArenaAllocator = .init(r.ctx.db.gpa);
+    defer arena.deinit();
+    var ev: Evaluator = .{ .r = r, .ip = ip, .a = arena.allocator(), .arena = &arena };
+    defer ev.deinit();
+    var capture: CallCapture = .{ .body = body, .expr = target };
+    ev.call_capture = &capture;
+    const vals = try ev.a.alloc(Val, body.params.len);
+    for (body.params, vals, 0..) |p, *v, i| {
+        const x: Index = if (i < key.args.len) key.args[i] else .unknown;
+        const param = body.binding(p);
+        const type_only = param.ty == null and !param.is_comptime and !key.byValue(i);
+        v.* = if (x == .unknown or x == .runtime or type_only) .unknown else Val.of(value.typeOfValue(ip, x), x);
+    }
+    // Executions recorded before the interpreter gives up did happen with those arguments
+    _ = ev.runFunction(owner, inst, vals) catch |err| switch (err) {
+        error.Abort, error.Break, error.Continue, error.Return => {},
+        else => |e| return e,
+    };
+    return .{ .values = try r.arena.dupe(TypedValue, capture.args.items), .arity = capture.arity orelse 0, .count = capture.count };
+}
+
 /// `runUntil` for the initializer of container-level declaration `owner` (index `item`), a
 /// field's default value, or a container-level comptime block: the compiler evaluates them at
 /// comptime (`Zcu.PerThread.analyzeNavVal`; `Sema.resolveInlineBody` for a field's default
@@ -1099,6 +1134,16 @@ const Stop = struct {
     value: ?TypedValue = null,
 };
 
+/// Call expression `expr` of `body`: expression ids are per body, so a call with the same id in a
+/// function the evaluation enters is another call
+const CallCapture = struct {
+    body: *const Body,
+    expr: ExprId,
+    args: std.ArrayList(TypedValue) = .empty,
+    arity: ?usize = null,
+    count: usize = 0,
+};
+
 const Evaluator = struct {
     r: *Resolver,
     ip: *InternPool,
@@ -1129,6 +1174,8 @@ const Evaluator = struct {
     jump_value: Val = .unknown,
     /// Stops the evaluation at the definition of a local constant or at a container (see `Stop`)
     stop: ?*Stop = null,
+    /// Records evaluated arguments of one call expression (see `callArgsAll`)
+    call_capture: ?*CallCapture = null,
     /// Storage cells of the container-level declarations whose address `&` takes in this
     /// evaluation, so that every `&` of a declaration points to the same cell
     decl_cells: std.AutoHashMapUnmanaged(DeclKey, *Val) = .empty,
@@ -1902,7 +1949,7 @@ const Evaluator = struct {
             },
             .error_value => |name| return Val.of(try ip.errorSet(ev.a, &.{name}), try ip.get(.{ .error_value = name })),
             .builtin_call => |bc| return ev.builtin(f, e, bc.name, bc.args, want),
-            .call => |c| return ev.callExpr(f, c.callee, c.args, want),
+            .call => |c| return ev.callExpr(f, e, c.callee, c.args, want),
             .block => |blk| return ev.block(f, blk, want),
             .@"if" => |x| {
                 const cond = try ev.eval(f, x.cond, null);
@@ -2401,7 +2448,7 @@ const Evaluator = struct {
 
     // ── Calls ────────────────────────────────────────────────────────
 
-    fn callExpr(ev: *Evaluator, f: *Frame, callee_e: ExprId, args: []const ExprId, want: ?Index) EvalError!Val {
+    fn callExpr(ev: *Evaluator, f: *Frame, call_e: ExprId, callee_e: ExprId, args: []const ExprId, want: ?Index) EvalError!Val {
         const ip = ev.ip;
         var self: ?Val = null;
         const callee_v: Val = switch (f.body.expr(callee_e)) {
@@ -2437,6 +2484,14 @@ const Evaluator = struct {
         for (args, vals[skip..], skip..) |a, *out, i| {
             const pt = if (i < fty.params.len and value.isConcrete(ip, fty.params[i])) fty.params[i] else null;
             out.* = try ev.eval(f, a, pt);
+        }
+        if (ev.call_capture) |capture| {
+            if (capture.expr == call_e and capture.body == f.body) {
+                if (capture.arity) |arity| if (arity != vals.len) return error.Abort;
+                capture.arity = vals.len;
+                for (vals) |v| try capture.args.append(ev.a, .{ .ty = v.ty, .val = try ev.freeze(v) });
+                capture.count += 1;
+            }
         }
         return ev.callFn(callee, fty, vals);
     }

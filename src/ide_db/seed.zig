@@ -607,6 +607,68 @@ fn loopCall(r: *Resolver, in: FileId, i: u32, owner: hir.OwnerKey, body: *const 
     return null;
 }
 
+/// Calls to `root_key` in caller `owner` under its concrete instance `inst` whose inferred
+/// arguments leave the callee's instance abstract, such as a comptime counter that a loop
+/// increments (`paramName(T, m, n)` with `n += 1`): inference does not track mutation across
+/// iterations, so the interpreter runs the caller under `inst` and records the arguments of every
+/// execution of the call (see `EvaluatedCalls`). Values that inference does know must agree.
+fn evaluatedCallIn(r: *Resolver, owner: hir.OwnerKey, body: *const Body, res: *const infer.Result, inst: Index, file: FileId, item: u32, root_key: hir.OwnerKey, all: ?*Collector, strict: bool) resolve.Error!?Found {
+    if (res.exprs.len != body.exprs.len) return null;
+    const ip = r.ctx.db.env.ip;
+    for (body.exprs, 0..) |expr, ei| {
+        const call_e: Body.ExprId = @enumFromInt(ei);
+        const c = switch (expr) {
+            .call => |c| c,
+            else => continue,
+        };
+        const callee = res.exprs[@backingInt(c.callee)];
+        const fv = switch (ip.key(callee.val orelse continue)) {
+            .fn_value => |v| v,
+            else => continue,
+        };
+        if (fv.file != root_key.file or fv.decl != root_key.item) continue;
+        if (strict and withinInactive(body, res, call_e)) continue;
+        const receiver: ?TypedValue = switch (body.expr(c.callee)) {
+            .field_access => |fa| if (!res.exprs[@backingInt(fa.lhs)].isType()) res.exprs[@backingInt(fa.lhs)] else null,
+            else => null,
+        };
+        // Inference already gives a concrete instance: `callIn` has it
+        if (try calleeInstance(r, res, callee, receiver, c.args, root_key) != null) continue;
+        const captured = try r.ctx.get(EvaluatedCalls, .{ .owner = owner, .inst = inst, .expr = call_e });
+        for (0..captured.count) |execution| {
+            const args = captured.values[execution * captured.arity ..][0..captured.arity];
+            if (!argsMatch(res, c, receiver, args)) continue;
+            if (try calleeInstanceValues(r, callee, args, root_key)) |called| {
+                if (try recordCalled(r, called, owner, call_e, file, item, all)) |found| return found;
+            }
+            if (all) |collector| if (collector.full()) return null;
+        }
+    }
+    return null;
+}
+
+/// Whether an evaluated argument list agrees with every value inference knows at the call.
+fn argsMatch(res: *const infer.Result, call: @FieldType(Body.Expr, "call"), receiver: ?TypedValue, args: []const TypedValue) bool {
+    const skip: usize = @intFromBool(receiver != null);
+    if (args.len != call.args.len + skip) return false;
+    for (args, 0..) |actual, i| {
+        const expected: TypedValue = if (i < skip) receiver.? else res.exprs[@backingInt(call.args[i - skip])];
+        if (expected.val != null and actual.val != expected.val) return false;
+        if (expected.val == null and expected.ty != .unknown and actual.ty != expected.ty) return false;
+    }
+    return true;
+}
+
+fn recordCalled(r: *Resolver, called: Called, owner: hir.OwnerKey, expr: Body.ExprId, file: FileId, item: u32, all: ?*Collector) resolve.Error!?Found {
+    const norm = queries.genericInst(r.ctx.db.env.ip, try queries.normalizeInst(r, file, item, called.inst));
+    const found: Found = .{ .inst = norm, .owner = owner, .expr = expr };
+    if (all) |collector| {
+        try collector.add(r.arena, found);
+        return null;
+    }
+    return found;
+}
+
 /// The range of `e` references a name in `names` (as a name or a member name)
 fn mentionsWithin(body: *const Body, e: Body.ExprId, names: []const []const u8) bool {
     const range = body.range(e);
@@ -904,6 +966,35 @@ fn rootCallers(ctx: *database.Db.Ctx, root: hir.OwnerKey, strict: bool, part: un
     return .{ .found = found, .callers = try gpa.dupe(Caller, callers.items), .flow_start = flow_start, .cut = cut };
 }
 
+/// Evaluated arguments of every execution of call `expr` in generic caller `owner` under its
+/// instance `inst` (see `evaluatedCallIn`)
+pub const EvaluatedCalls = struct {
+    pub const kind: engine.Kind = .derived;
+    pub const Key = struct { owner: hir.OwnerKey, inst: Index, expr: Body.ExprId };
+    pub const Value = eval.CallArgs;
+
+    pub fn compute(ctx: *database.Db.Ctx, key: Key) engine.Error!Value {
+        var scratch: std.heap.ArenaAllocator = .init(ctx.db.gpa);
+        defer scratch.deinit();
+        var r: Resolver = .{ .ctx = ctx, .arena = scratch.allocator() };
+        const body = try ctx.get(hir.ItemBody, key.owner);
+        const args = try eval.callArgsAll(&r, key.owner, key.inst, body, key.expr);
+        return .{ .values = try ctx.db.gpa.dupe(TypedValue, args.values), .arity = args.arity, .count = args.count };
+    }
+
+    pub fn eql(a: Value, b: Value) bool {
+        return std.meta.eql(a, b);
+    }
+
+    pub fn cycleFallback(_: Key) Value {
+        return .{ .values = &.{}, .arity = 0, .count = 0 };
+    }
+
+    pub fn deinit(v: *Value, gpa: std.mem.Allocator) void {
+        gpa.free(v.values);
+    }
+};
+
 /// Instances given by the calls of caller `owner` to generic function `target` under instance
 /// `inst` (including calls in loops inferred per iteration). Shared by the closures of all targets.
 pub const CallsIn = struct {
@@ -925,6 +1016,7 @@ pub const CallsIn = struct {
         var out: Collector = .{ .limit = std.math.maxInt(usize), .strict = key.strict };
         _ = try callIn(&r, key.owner.file, i, body, seeded, key.target.file, item, key.target, &out, key.strict);
         _ = try loopCall(&r, key.owner.file, i, key.owner, body, seeded, key.inst, names, key.target.file, item, key.target, &out, key.strict);
+        _ = try evaluatedCallIn(&r, key.owner, body, seeded, key.inst, key.target.file, item, key.target, &out, key.strict);
         return ctx.db.gpa.dupe(Found, out.found.items);
     }
 
@@ -1363,6 +1455,7 @@ fn collectIn(r: *Resolver, in: FileId, i: u32, file: FileId, item: u32, root_key
         const seeded = try r.ctx.get(queries.Infer, .{ .owner = owner, .mode = .full, .inst = o.inst });
         _ = try callIn(r, in, i, body, seeded, file, item, root_key, out, out.strict);
         _ = try loopCall(r, in, i, owner, body, seeded, o.inst, names, file, item, root_key, out, out.strict);
+        if (o.inst) |oi| _ = try evaluatedCallIn(r, owner, body, seeded, oi, file, item, root_key, out, out.strict);
     }
 }
 
@@ -1896,6 +1989,7 @@ fn findIn(r: *Resolver, in: FileId, i: u32, file: FileId, item: u32, root_key: h
     const seeded = try r.ctx.get(queries.Infer, .{ .owner = owner, .mode = .full, .inst = outer.inst });
     if (try callIn(r, in, i, body, seeded, file, item, root_key, null, strict)) |s| return s;
     if (try loopCall(r, in, i, owner, body, seeded, outer.inst, names, file, item, root_key, null, strict)) |s| return s;
+    if (outer.inst) |oi| if (try evaluatedCallIn(r, owner, body, seeded, oi, file, item, root_key, null, strict)) |s| return s;
     // No valid call under the first instance (e.g. the call is in a `switch (Q.kind)` prong that
     // the instance does not execute): try the caller's other instances in turn
     for (try r.ctx.get(Instances, .{ .owner = owner, .depth = depth - 1 })) |other| {
@@ -1903,6 +1997,7 @@ fn findIn(r: *Resolver, in: FileId, i: u32, file: FileId, item: u32, root_key: h
         const res3 = try r.ctx.get(queries.Infer, .{ .owner = owner, .mode = .full, .inst = other.inst });
         if (try callIn(r, in, i, body, res3, file, item, root_key, null, strict)) |s| return s;
         if (try loopCall(r, in, i, owner, body, res3, other.inst, names, file, item, root_key, null, strict)) |s| return s;
+        if (other.inst) |oi| if (try evaluatedCallIn(r, owner, body, res3, oi, file, item, root_key, null, strict)) |s| return s;
     }
     return null;
 }
@@ -2053,7 +2148,33 @@ fn calleeInstance(r: *Resolver, res: *const infer.Result, callee: TypedValue, re
     const skip: usize = @intFromBool(receiver != null);
     const tvs = try r.arena.alloc(TypedValue, g.body.params.len);
     for (tvs, 0..) |*a, ai| a.* = if (ai < skip) receiver.? else if (ai - skip < args.len) res.exprs[@backingInt(args[ai - skip])] else .unknown;
-    const inst = try infer.instanceOf(r, r.arena, g, f, tvs);
+    return instanceOfValues(r, callee, f, g, tvs, only);
+}
+
+/// `calleeInstance` when the arguments (including a method receiver) are already evaluated.
+fn calleeInstanceValues(r: *Resolver, callee: TypedValue, args: []const TypedValue, only: ?hir.OwnerKey) resolve.Error!?Called {
+    const ip = r.ctx.db.env.ip;
+    const fv = switch (ip.key(callee.val orelse return null)) {
+        .fn_value => |v| v,
+        else => return null,
+    };
+    if (only) |k| if (fv.file != k.file or fv.decl != k.item) return null;
+    const f = switch (ip.key(callee.ty)) {
+        .fn_type => |f| f,
+        else => return null,
+    };
+    const g = try infer.genericCallee(r, r.arena, callee, f) orelse return null;
+    return instanceOfValues(r, callee, f, g, args, null);
+}
+
+fn instanceOfValues(r: *Resolver, callee: TypedValue, f: infer.FnType, g: infer.Generic, args: []const TypedValue, only: ?hir.OwnerKey) resolve.Error!?Called {
+    const ip = r.ctx.db.env.ip;
+    const fv = switch (ip.key(callee.val orelse return null)) {
+        .fn_value => |v| v,
+        else => return null,
+    };
+    if (only) |k| if (fv.file != k.file or fv.decl != k.item) return null;
+    const inst = try infer.instanceOf(r, r.arena, g, f, args);
     if (!value.isConcrete(ip, inst)) return null;
     return .{ .file = fv.file, .decl = fv.decl, .inst = inst };
 }
