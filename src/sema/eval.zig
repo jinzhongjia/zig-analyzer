@@ -3761,15 +3761,28 @@ const Evaluator = struct {
         return ev.makeAgg(ty, elems);
     }
 
-    /// Element `e` of a `++` operand coerced to the element type `elem` of the result. Only
-    /// integers and comptime_float values are converted to another number type (checking range
-    /// and exactness); other coercions are not evaluated.
+    /// Element `e` of a `++` operand coerced to the element type `elem` of the result. Numeric
+    /// coercions check range and exactness; a string literal or sentinel slice may become a plain
+    /// slice element.
     fn concatElem(ev: *Evaluator, e: Val, elem: Index) EvalError!Val {
         if (e.ty == elem) return e;
         const ip = ev.ip;
         const from_number = ip.isInt(e.ty) or e.ty == .comptime_float_type;
-        if (!from_number or !(ip.isInt(elem) or ip.isFloat(elem))) return error.Abort;
-        return ev.coerce(e, elem);
+        if (from_number and (ip.isInt(elem) or ip.isFloat(elem))) return ev.coerce(e, elem);
+        const from_pointer = switch (ip.key(e.ty)) {
+            .ptr_type => |p| p.size == .one and ip.key(p.child) == .array_type,
+            else => false,
+        };
+        const from_slice = switch (ip.key(e.ty)) {
+            .ptr_type => |p| p.size == .slice,
+            else => false,
+        };
+        const to_slice = switch (ip.key(elem)) {
+            .ptr_type => |p| p.size == .slice,
+            else => false,
+        };
+        if ((from_pointer or from_slice) and to_slice) return ev.coerce(e, elem);
+        return error.Abort;
     }
 
     /// Pointer to a new storage cell (holding `target`); the cell is reachable only through this
