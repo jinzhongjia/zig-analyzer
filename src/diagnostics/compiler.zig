@@ -257,9 +257,9 @@ const Sources = struct {
 
 /// Appends the `count` references of the reference trace following source location `src_loc` to
 /// `out` as notes, with messages matching the output of `zig build`; references into a stale file
-/// (see `Sources`) are left out. A reference with a location points to the referencing site; the
-/// trailing hidden marker has no location and, like notes without a location, is placed at the
-/// start of the error (`start` in `path`).
+/// (see `Sources`) are left out. A reference points to the referencing site. The trailing entry
+/// without a location is left out: it only counts the hidden references and tells the command-line
+/// user to pass `-freference-trace`, which an editor user cannot do.
 fn referenceTrace(
     eb: ErrorBundle,
     src_loc: ErrorBundle.SourceLocationIndex,
@@ -279,21 +279,15 @@ fn referenceTrace(
         const at = first + k * stride;
         const decl_name: ErrorBundle.String = eb.extra[at];
         const ref_loc: ErrorBundle.SourceLocationIndex = @fromBackingInt(eb.extra[at + 1]);
+        if (ref_loc == .none) continue;
         var note: Note = .{ .path = path, .start = start, .end = start, .message = "" };
-        if (ref_loc != .none) {
-            const rl = eb.getSourceLocation(ref_loc);
-            if (try absolute(a, sources.build_root, eb.nullTerminatedString(rl.src_path))) |p| {
-                if (sources.stale.contains(p)) continue;
-                note.path = p;
-                note.start, note.end = byteSpan(rl);
-            }
-            note.message = try std.fmt.allocPrint(a, "referenced by: {s}", .{eb.nullTerminatedString(decl_name)});
-        } else if (decl_name != 0) {
-            // Hidden marker: `decl_name` is the number of hidden references
-            note.message = try std.fmt.allocPrint(a, "{d} reference(s) hidden; use '-freference-trace={d}' to see all references", .{ decl_name, @as(usize, decl_name) + count - 1 });
-        } else {
-            note.message = "remaining reference traces hidden; use '-freference-trace' to see all reference traces";
+        const rl = eb.getSourceLocation(ref_loc);
+        if (try absolute(a, sources.build_root, eb.nullTerminatedString(rl.src_path))) |p| {
+            if (sources.stale.contains(p)) continue;
+            note.path = p;
+            note.start, note.end = byteSpan(rl);
         }
+        note.message = try std.fmt.allocPrint(a, "referenced by: {s}", .{eb.nullTerminatedString(decl_name)});
         note.base_text = try sources.text(note.path);
         out.appendAssumeCapacity(note);
     }

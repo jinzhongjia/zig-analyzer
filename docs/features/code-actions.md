@@ -4,10 +4,13 @@
 
 Edits are built from the CST, anchored at the spans of compiler diagnostics.
 
+Diagnostics carry no codes, and their message text is not an interface: it can change between Zig versions, and `zig ast-check` replaces in-process AstGen when the zig in use differs from the built-in standard library. A fix is therefore never chosen by reading a message. It is proposed from the code at the diagnostic's position (the name of a local binding, the operand of `_ = x;`), and kept only when AstGen, run on the edited text, no longer reports that diagnostic and reports no new error. A check that cannot run confirms nothing. Several diagnostics at one position (an unused name that also shadows another) each get only the fixes that remove them.
+
 The live diagnostics are read through the resolver. When the result for the current text is not prepared, the request ends its read transaction, prepares it outside (see `publishing.prepareLive`), and runs again, so AstGen or `zig ast-check` does not run in the transaction while typing.
 
 - **Discards**: a `var`, an error set, or an error union is discarded by address (`_ = &x;`), since Sema rejects discarding errors and a discard does not count as mutating a `var`.
 - **`const`**: a never-mutated local `var` becomes `const` by replacing only the keyword; `comptime var` also wraps the initializer in `comptime`.
+- **Receivers that cannot be modified**: on a method call `x.m()` whose receiver parameter is `*T` while `x` cannot be modified (the rule completion uses to leave such methods out, see [`completion.md`](completion.md)), the value is made modifiable where its constness is written. A local constant becomes a `var`; a parameter or local annotated with a pointer or slice to const (`o: *const T`, also when `x` is a field or element reached through it) loses the `const`. Constness from anything else (a by-value parameter, a capture, a declaration, a temporary, a pointer without such an annotation) gets no fix. Removing `const` from a parameter changes the signature, so callers passing a const pointer need changing too. Offered at the call without a diagnostic: the compiler reports the error only in functions it analyzes. AstGen must report no new error after the edit.
 
 ## String literal conversion
 
@@ -31,17 +34,17 @@ On an `@import` of a dependency that is not fetched (the `build.unfetched_depend
 
 ## Fix all (`source.fixAll`)
 
-Applies, across the whole file, the fixes that need no decision: `var` to `const` and deleting pointless discards. Returned only when requested through `context.only` (the range is ignored), which on-save actions and keybindings use, and not offered when there is nothing to fix.
+Applies, across the whole file, the fixes that need no decision: `var` to `const` and deleting pointless discards. They are confirmed by AstGen together, as above; when that fails, each one alone. Returned only when requested through `context.only` (the range is ignored), which on-save actions and keybindings use, and not offered when there is nothing to fix.
 
 LSP excludes fixes that suppress errors or are unsafe, so these remain individual quick fixes: fixes of unused names (discards, removing or renaming captures and parameters), and the `undefined` / `@panic("TODO")` placeholders for missing fields and prongs.
 
 ## Removing unused parameters (`ide/remove_param.zig`)
 
-Offered on AstGen's `unused function parameter`, besides the preferred discard, for functions with a body in the user's code. Not offered for `export` / `extern` or variadic functions, or receivers of methods.
+Offered on an AstGen diagnostic on a parameter name that discarding the parameter removes (`unused function parameter`), besides the preferred discard, for functions with a body in the user's code. Not offered for `export` / `extern` or variadic functions, or receivers of methods.
 
 - **Call sites**: searched in the same scope as rename. Every reference must be the callee of a call with a matching argument count, and in a generic function all instances must agree on whether `x.f(...)` passes `x`.
 - **Refusal**: no partial edits. A fix is refused with a reason when any place cannot be updated: the function is used other than in a call, a reference cannot be confirmed, its name appears as a string literal in a file that can access it, a method call passes the receiver as the removed parameter, or a removed argument may have side effects.
-- **Validation**: AstGen errors before and after are compared per file, and new errors refuse the fix. The exception is another parameter of the same list that becomes unused, which can be removed next.
+- **Validation**: AstGen errors before and after are compared per file, and new errors refuse the fix. The exception is another parameter of the same list that becomes unused (an error there with the same message as the one the fix was offered on), which can be removed next.
 - **Limits**: only calls in the workspace are updated for `pub` functions, so with change annotation support the edit needs user confirmation.
 
 ## Unused captures (`ide/unused_capture.zig`)

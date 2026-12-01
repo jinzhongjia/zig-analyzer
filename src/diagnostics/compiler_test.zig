@@ -813,7 +813,7 @@ test "collect: locations in a file changed after the compiler read it are discar
     try testing.expectEqual(2, rebuilt.files.get(main_path).?.items[0].notes.len);
 }
 
-test "collect: reference trace and compile log output are kept" {
+test "collect: reference trace and compile log output are kept, hidden-reference markers are not" {
     const gpa = testing.allocator;
     var eb = try traceBundle();
     defer eb.deinit(gpa);
@@ -823,9 +823,8 @@ test "collect: reference trace and compile log output are kept" {
 
     const items = r.files.get(native("/proj/src/main.zig")).?.items;
     try testing.expectEqual(3, items.len);
-    const err_start: u32 = @intCast(std.mem.indexOf(u8, main_text, "\"s\"").?);
     const notes = items[0].notes;
-    try testing.expectEqual(3, notes.len);
+    try testing.expectEqual(2, notes.len);
     try testing.expectEqualStrings(main_text, notes[0].base_text.?);
     // The build-time text is kept for a file that notes point to even if it has no errors
     try testing.expectEqualStrings(caller_text, notes[1].base_text.?);
@@ -833,14 +832,8 @@ test "collect: reference trace and compile log output are kept" {
     try testing.expectEqualStrings(native("/proj/src/caller.zig"), notes[1].path);
     try testing.expectEqual(std.mem.indexOf(u8, caller_text, "m.main()").?, notes[1].start);
     try testing.expectEqualStrings("referenced by: f", notes[1].message);
-    // The hidden count has no location: it is placed at the start of the error, with the same
-    // message as the output of zig build
-    try testing.expectEqualStrings(native("/proj/src/main.zig"), notes[2].path);
-    try testing.expectEqual(err_start, notes[2].start);
-    try testing.expectEqual(err_start, notes[2].end);
-    try testing.expectEqualStrings("3 reference(s) hidden; use '-freference-trace=4' to see all references", notes[2].message);
-    try testing.expectEqual(1, items[1].notes.len);
-    try testing.expectEqualStrings("remaining reference traces hidden; use '-freference-trace' to see all reference traces", items[1].notes[0].message);
+    // The entries without a location only tell the command-line user to pass `-freference-trace`
+    try testing.expectEqual(0, items[1].notes.len);
     try testing.expectEqualStrings("found compile log statement", items[2].message);
     try testing.expectEqualStrings("@as(comptime_int, 3)\n@as(*const [2:0]u8, \"hi\")", items[2].compile_log);
 
@@ -860,13 +853,11 @@ test "collect: reference trace and compile log output are kept" {
         .other_ctx = &ctx,
     });
     const related = diags[0].relatedInformation.?;
-    try testing.expectEqual(3, related.len);
+    try testing.expectEqual(2, related.len);
     try testing.expect(std.mem.endsWith(u8, related[1].location.uri, "caller.zig"));
     try testing.expectEqual(2, related[1].location.range.start.line);
     try testing.expectEqual(4, related[1].location.range.start.character);
     try testing.expectEqualStrings("referenced by: f", related[1].message);
-    try testing.expectEqual(2, related[2].location.range.start.line);
-    try testing.expectEqual(19, related[2].location.range.start.character);
     // The compile log output is appended to the message
     try testing.expectEqualStrings(
         \\found compile log statement

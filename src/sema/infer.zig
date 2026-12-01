@@ -4939,52 +4939,68 @@ fn leafAlternatives(r: *Resolver, a: Allocator, file: FileId, item: u32, body: *
 /// pointer; expressions that are not places (calls, literals, and so on) are temporaries that
 /// cannot be modified. `types` gives the types of the subexpressions (`types.exprType(e)`)
 pub fn placeIsConst(r: *Resolver, file: FileId, item: u32, b: *const Body, types: anytype, e: ExprId) Error!bool {
+    return try constOrigin(r, file, item, b, types, e) != null;
+}
+
+/// What makes a place unable to be modified (see `placeIsConst`)
+pub const ConstOrigin = union(enum) {
+    /// A local that is not a `var`: a local constant, a parameter, or a capture
+    local: @FieldType(resolve.Def, "local"),
+    /// The place is reached through this expression, a pointer or slice to const
+    pointer: ExprId,
+    /// A declaration that is not a `var`, or a temporary
+    other,
+};
+
+/// What makes the place `e` unable to be modified; null when it can be modified (see
+/// `placeIsConst`)
+pub fn constOrigin(r: *Resolver, file: FileId, item: u32, b: *const Body, types: anytype, e: ExprId) Error!?ConstOrigin {
     switch (b.expr(e)) {
         .name_ref => |name| {
-            const def = try r.resolveName(file, item, b, b.expr_scopes[@backingInt(e)], name) orelse return false;
+            const def = try r.resolveName(file, item, b, b.expr_scopes[@backingInt(e)], name) orelse return null;
             return switch (def) {
                 // A local of the outer function (referenced in a member of a container in the body)
                 // is in the Body of the member it belongs to
-                .local => |l| (if (l.file == file and l.item == item) b else try r.body(l.file, l.item)).binding(l.binding).kind != .local_var,
-                .item => |it| (try r.itemTree(it.file)).items[it.item].kind != .@"var",
-                .file => true,
+                .local => |l| if ((if (l.file == file and l.item == item) b else try r.body(l.file, l.item)).binding(l.binding).kind != .local_var) .{ .local = l } else null,
+                .item => |it| if ((try r.itemTree(it.file)).items[it.item].kind != .@"var") .other else null,
+                .file => .other,
             };
         },
         .field_access => |fa| {
             // A member of a namespace (`State.counter`, `other.global`) is a declaration: its own
             // `var` / `const` decides
             if (types.exprType(fa.lhs).asType()) |t| {
-                const ns = try queries.namespaceOfType(r, t) orelse return true;
-                const def = try r.memberDef(ns, file, fa.field orelse return true) orelse return true;
+                const ns = try queries.namespaceOfType(r, t) orelse return .other;
+                const def = try r.memberDef(ns, file, fa.field orelse return .other) orelse return .other;
                 return switch (def) {
-                    .item => |it| (try r.itemTree(it.file)).items[it.item].kind != .@"var",
-                    else => true,
+                    .item => |it| if ((try r.itemTree(it.file)).items[it.item].kind != .@"var") .other else null,
+                    else => .other,
                 };
             }
-            return partIsConst(r, file, item, b, types, fa.lhs);
+            return partOrigin(r, file, item, b, types, fa.lhs);
         },
         // `@field(x, name)` is a member of `x`, as `x.name` is
-        .builtin_call => |c| return if (std.mem.eql(u8, c.name, "@field") and c.args.len == 2) partIsConst(r, file, item, b, types, c.args[0]) else true,
-        .index => |x| return partIsConst(r, file, item, b, types, x.lhs),
+        .builtin_call => |c| return if (std.mem.eql(u8, c.name, "@field") and c.args.len == 2) partOrigin(r, file, item, b, types, c.args[0]) else .other,
+        .index => |x| return partOrigin(r, file, item, b, types, x.lhs),
         .deref => |x| return switch (r.ctx.db.env.ip.key(types.exprType(x).ty)) {
-            .ptr_type => |p| p.is_const,
-            else => false,
+            .ptr_type => |p| if (p.is_const) .{ .pointer = x } else null,
+            else => null,
         },
         // The payload of an optional is part of the optional
-        .unwrap_optional => |x| return placeIsConst(r, file, item, b, types, x),
+        .unwrap_optional => |x| return constOrigin(r, file, item, b, types, x),
         // `x orelse return` / `x catch return` with a noreturn right-hand side points into the
         // payload of `x`
-        .binary => |bin| return if (bin.op == .keyword_orelse and types.exprType(bin.rhs).ty == .noreturn_type) placeIsConst(r, file, item, b, types, bin.lhs) else true,
-        .@"catch" => |c| return if (types.exprType(c.rhs).ty == .noreturn_type) placeIsConst(r, file, item, b, types, c.lhs) else true,
-        else => return true,
+        .binary => |bin| return if (bin.op == .keyword_orelse and types.exprType(bin.rhs).ty == .noreturn_type) constOrigin(r, file, item, b, types, bin.lhs) else .other,
+        .@"catch" => |c| return if (types.exprType(c.rhs).ty == .noreturn_type) constOrigin(r, file, item, b, types, c.lhs) else .other,
+        else => return .other,
     }
 }
 
 /// A member or element of `base`: through a pointer it depends on the pointer, otherwise on `base`
-fn partIsConst(r: *Resolver, file: FileId, item: u32, b: *const Body, types: anytype, base: ExprId) Error!bool {
+fn partOrigin(r: *Resolver, file: FileId, item: u32, b: *const Body, types: anytype, base: ExprId) Error!?ConstOrigin {
     return switch (r.ctx.db.env.ip.key(types.exprType(base).ty)) {
-        .ptr_type => |p| p.is_const,
-        else => placeIsConst(r, file, item, b, types, base),
+        .ptr_type => |p| if (p.is_const) .{ .pointer = base } else null,
+        else => constOrigin(r, file, item, b, types, base),
     };
 }
 

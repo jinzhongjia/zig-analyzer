@@ -1231,14 +1231,14 @@ const Root = struct {
 
 /// The value a member path refers to: its type, and whether it can be modified (methods that
 /// receive `*T` require that it can)
-const Place = struct {
+pub const Place = struct {
     ty: Index,
     mutable: bool,
 
     /// A single-item pointer is dereferenced once automatically; whether the value it points to can
     /// be modified depends on the pointer. A pointer to an array is kept: it has a `ptr` that the
     /// array does not have (see `valueMembers`)
-    fn deref(p: Place, ip: *InternPool) Place {
+    pub fn deref(p: Place, ip: *InternPool) Place {
         return switch (ip.key(p.ty)) {
             .ptr_type => |ptr| if (ptr.size == .one and arrayElem(ip, ptr.child) == null) .{ .ty = ptr.child, .mutable = !ptr.is_const } else p,
             else => p,
@@ -1493,7 +1493,7 @@ fn callableOn(ip: *InternPool, ty: Index, alias: bool, holder: Place) bool {
 /// pointer to it (also `?*T`), and a pointer that is not const needs a value that can be modified;
 /// an `anytype` parameter, whose type is not known before a call, and a parameter whose type cannot
 /// be computed count as yes
-fn receives(ip: *InternPool, param: Index, holder: Place) bool {
+pub fn receives(ip: *InternPool, param: Index, holder: Place) bool {
     if (param == .unknown or sameContainer(ip, param, holder.ty)) return true;
     return switch (ip.key(param)) {
         .ptr_type => |p| (p.size == .one or p.size == .c) and sameContainer(ip, p.child, holder.ty) and (p.is_const or holder.mutable),
