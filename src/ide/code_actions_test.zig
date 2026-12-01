@@ -1982,3 +1982,120 @@ test "conversion to a multiline string literal is not offered where Zig requires
     // Converting back is still offered in an `@import` operand
     try expectAction("const std = @import(\n    \\\\s<|>td\n);", "convert to a string literal", "const std = @import(\n    \"std\"\n);");
 }
+
+test "receiver that cannot be modified: remove const from the pointer it is reached through" {
+    // Through a field of a const pointer (issue #577)
+    try expectAction(
+        \\const List = struct {
+        \\    len: u32 = 0,
+        \\    fn grow(self: *List) void {
+        \\        self.len += 1;
+        \\    }
+        \\};
+        \\const Pool = struct {
+        \\    list: List = .{},
+        \\    fn f(o: *const Pool) void {
+        \\        o.list.gr<|>ow();
+        \\    }
+        \\};
+    , "change the type of `o` to `*Pool`",
+        \\const List = struct {
+        \\    len: u32 = 0,
+        \\    fn grow(self: *List) void {
+        \\        self.len += 1;
+        \\    }
+        \\};
+        \\const Pool = struct {
+        \\    list: List = .{},
+        \\    fn f(o: *Pool) void {
+        \\        o.list.grow();
+        \\    }
+        \\};
+    );
+    // The const pointer itself is the receiver
+    try expectAction(
+        \\const List = struct {
+        \\    len: u32 = 0,
+        \\    fn grow(self: *List) void {
+        \\        self.len += 1;
+        \\    }
+        \\};
+        \\fn f(l: *const List) void {
+        \\    l.<|>grow();
+        \\}
+    , "change the type of `l`",
+        \\const List = struct {
+        \\    len: u32 = 0,
+        \\    fn grow(self: *List) void {
+        \\        self.len += 1;
+        \\    }
+        \\};
+        \\fn f(l: *List) void {
+        \\    l.grow();
+        \\}
+    );
+}
+
+test "receiver that cannot be modified: a local constant becomes a var" {
+    try expectAction(
+        \\const List = struct {
+        \\    len: u32 = 0,
+        \\    fn grow(self: *List) void {
+        \\        self.len += 1;
+        \\    }
+        \\};
+        \\fn f() void {
+        \\    const l: List = .{};
+        \\    l.gr<|>ow();
+        \\}
+    , "declare `l` with `var`",
+        \\const List = struct {
+        \\    len: u32 = 0,
+        \\    fn grow(self: *List) void {
+        \\        self.len += 1;
+        \\    }
+        \\};
+        \\fn f() void {
+        \\    var l: List = .{};
+        \\    l.grow();
+        \\}
+    );
+}
+
+test "receiver that cannot be modified: no fix" {
+    const list =
+        \\const List = struct {
+        \\    len: u32 = 0,
+        \\    fn grow(self: *List) void {
+        \\        self.len += 1;
+        \\    }
+        \\    fn get(self: *const List) u32 {
+        \\        return self.len;
+        \\    }
+        \\};
+        \\
+    ;
+    const cases = [_][]const u8{
+        // The receiver can be modified
+        "fn f(l: *List) void {\n    l.gr<|>ow();\n}\n",
+        "fn f() void {\n    var l: List = .{};\n    l.gr<|>ow();\n}\n",
+        // The method takes a const pointer
+        "fn f(l: *const List) u32 {\n    return l.g<|>et();\n}\n",
+        // A by-value parameter: its constness is not written anywhere
+        "fn f(l: List) void {\n    l.gr<|>ow();\n}\n",
+        // A temporary
+        "fn make() List {\n    return .{};\n}\nfn f() void {\n    make().gr<|>ow();\n}\n",
+    };
+    for (cases) |c| {
+        const text = try std.mem.concat(testing.allocator, u8, &.{ list, c });
+        defer testing.allocator.free(text);
+        for ([_][]const u8{ "change the type of", "declare `" }) |title| {
+            const got = try apply(text, title);
+            defer testing.allocator.free(got);
+            testing.expectEqualStrings("no action", got) catch |err| {
+                std.debug.print("case: {s}\n", .{c});
+                return err;
+            };
+        }
+    }
+}

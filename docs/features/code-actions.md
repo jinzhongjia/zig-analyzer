@@ -10,6 +10,7 @@ The live diagnostics are read through the resolver. When the result for the curr
 
 - **Discards**: a `var`, an error set, or an error union is discarded by address (`_ = &x;`), since Sema rejects discarding errors and a discard does not count as mutating a `var`.
 - **`const`**: a never-mutated local `var` becomes `const` by replacing only the keyword; `comptime var` also wraps the initializer in `comptime`.
+- **Receivers that cannot be modified**: on a method call `x.m()` whose receiver parameter is `*T` while `x` cannot be modified (the rule completion uses to leave such methods out, see [`completion.md`](completion.md)), the value is made modifiable where its constness is written. A local constant becomes a `var`; a parameter or local annotated with a pointer or slice to const (`o: *const T`, also when `x` is a field or element reached through it) loses the `const`. Constness from anything else (a by-value parameter, a capture, a declaration, a temporary, a pointer without such an annotation) gets no fix. Removing `const` from a parameter changes the signature, so callers passing a const pointer need changing too. Offered at the call without a diagnostic: the compiler reports the error only in functions it analyzes. AstGen must report no new error after the edit.
 
 ## String literal conversion
 

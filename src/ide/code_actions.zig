@@ -8,6 +8,9 @@
 //!   `unused_capture.zig`)
 //! - Pointless discards: delete `_ = name;`
 //! - Local variables that are never mutated: change `var` to `const`
+//! - Method calls whose receiver must be modifiable on a value that cannot be modified: change a
+//!   local `const` to `var`, or remove `const` from the pointer annotation the value is reached
+//!   through
 //! - Enum / union prongs missing from a switch: add `.name => {},` (and `_ => {},` for a
 //!   non-exhaustive enum), with `@panic("TODO")` instead of `{}` where the switch value is used
 //! - Fields missing from a struct initializer (those without a default value): add
@@ -36,6 +39,9 @@ const organize_imports = @import("../ide_db/organize_imports.zig");
 const format = @import("format.zig");
 const unused_capture = @import("unused_capture.zig");
 const rename = @import("rename.zig");
+const context = @import("context.zig");
+const completion = @import("completion.zig");
+const infer = @import("../sema/infer.zig");
 
 pub const Edit = struct { start: u32, end: u32, text: []const u8 };
 
@@ -99,6 +105,7 @@ pub fn codeActions(r: *Resolver, file: FileId, start: u32, end: u32) resolve.Err
     }
     if (try missingProngs(r, file, text, start)) |a| try out.append(r.arena, a);
     if (try missingFields(r, file, text, start)) |a| try out.append(r.arena, a);
+    if (try modifiableReceiver(r, file, text, start)) |a| try out.append(r.arena, a);
     if (try extractVariable(r, file, text, start, end)) |a| try out.append(r.arena, a);
     if (try convertString(r, file, text, start, end)) |a| try out.append(r.arena, a);
     return out.items;
@@ -829,6 +836,113 @@ fn innermost(r: *Resolver, file: FileId, offset: u32, comptime tag: std.meta.Tag
         }
     }
     return .{ .item = item, .base = node.offset, .body = b, .expr = best orelse return null };
+}
+
+/// For a method call `x.m()` whose receiver parameter is a pointer to var (`*T`) on an `x` that
+/// cannot be modified (by the rule completion applies, see `completion.receives`), makes `x`
+/// modifiable where its constness is written: a local constant becomes a `var`, and a parameter or
+/// local whose annotation is a pointer or slice to const (`o: *const T`) loses the `const`.
+/// Constness from elsewhere (a by-value parameter, a capture, a declaration, a temporary, a
+/// pointer that is not a name with such an annotation) gets no fix. Removing `const` from a
+/// parameter changes the function's signature: callers passing a const pointer need changing too.
+/// AstGen must report no new error after the edit.
+fn modifiableReceiver(r: *Resolver, file: FileId, text: []const u8, offset: u32) resolve.Error!?Action {
+    const call = try innermost(r, file, offset, .call) orelse return null;
+    const callee = call.body.expr(call.expr).call.callee;
+    const fa = switch (call.body.expr(callee)) {
+        .field_access => |fa| fa,
+        else => return null,
+    };
+    const a = try context.atSeeded(r, file, offset, true) orelse return null;
+    if (a.item != call.item) return null;
+    const ip = a.ip;
+    const sig = switch (ip.key(a.exprType(callee).ty)) {
+        .fn_type => |sig| sig,
+        else => return null,
+    };
+    if (sig.params.len == 0) return null;
+    const lhs = a.exprType(fa.lhs);
+
+    if (lhs.isType() or lhs.ty == .unknown) return null;
+    // The method receives the value only when it can be modified
+    const holder = (completion.Place{ .ty = lhs.ty, .mutable = true }).deref(ip).ty;
+    if (!completion.receives(ip, sig.params[0], .{ .ty = holder, .mutable = true })) return null;
+    if (completion.receives(ip, sig.params[0], .{ .ty = holder, .mutable = false })) return null;
+    const origin: infer.ConstOrigin = if (holder != lhs.ty)
+        // `x` is a single-item pointer, dereferenced to receive the value
+        if (ip.key(lhs.ty).ptr_type.is_const) .{ .pointer = fa.lhs } else return null
+    else
+        try infer.constOrigin(r, a.file, a.item, a.body, a, fa.lhs) orelse return null;
+    const fix: struct { title: []const u8, edit: Edit } = switch (origin) {
+        .local => |l| blk: {
+            if (l.file != file) return null;
+            const b = try r.body(file, l.item);
+            const binding = b.binding(l.binding);
+            if (binding.kind != .local_const) return null;
+            const base = (try r.itemNode(file, l.item) orelse return null).offset;
+            const keyword = try constKeyword(r, file, base + binding.range.start) orelse return null;
+            break :blk .{
+                .title = try std.fmt.allocPrint(r.arena, "declare `{s}` with `var`", .{binding.name}),
+                .edit = .{ .start = keyword.start, .end = keyword.end, .text = "var" },
+            };
+        },
+        .pointer => |p| blk: {
+            const name = switch (a.body.expr(p)) {
+                .name_ref => |n| n,
+                else => return null,
+            };
+            const def = try r.resolveName(a.file, a.item, a.body, a.body.expr_scopes[@backingInt(p)], name) orelse return null;
+            const l = switch (def) {
+                .local => |l| l,
+                else => return null,
+            };
+            if (l.file != file) return null;
+            const b = try r.body(file, l.item);
+            const binding = b.binding(l.binding);
+            const ty = binding.ty orelse return null;
+            if (b.expr(ty) != .ptr_type or !b.expr(ty).ptr_type.is_const) return null;
+            const base = (try r.itemNode(file, l.item) orelse return null).offset;
+            const range = b.range(ty);
+            const keyword = try ptrConst(r, file, base + range.start, base + range.end) orelse return null;
+            const written = try std.mem.concat(r.arena, u8, &.{ text[base + range.start .. keyword.start], text[keyword.end .. base + range.end] });
+            break :blk .{
+                .title = try std.fmt.allocPrint(r.arena, "change the type of `{s}` to `{s}`", .{ binding.name, written }),
+                .edit = .{ .start = keyword.start, .end = keyword.end, .text = "" },
+            };
+        },
+        .other => return null,
+    };
+    const edits = try r.arena.dupe(Edit, &.{fix.edit});
+    const checked = try r.arena.dupe(rename.Edit, &.{.{ .start = fix.edit.start, .end = fix.edit.end, .text = fix.edit.text }});
+    const errors = try rename.astGenErrors(r, file, checked) orelse return null;
+    if ((try rename.newAstGenErrors(r.arena, errors.before, errors.after)).len != 0) return null;
+    return .{ .title = fix.title, .edits = edits, .preferred = false };
+}
+
+/// The `const` keyword of the local constant declaration whose name is at `name_offset`
+fn constKeyword(r: *Resolver, file: FileId, name_offset: u32) resolve.Error!?struct { start: u32, end: u32 } {
+    const root = (try r.ctx.get(database.syntax.ParseFile, file)).rootNode();
+    const path = try root.coveringPath(r.arena, name_offset);
+    if (path.len == 0 or path[path.len - 1].kind() != .var_decl) return null;
+    const decl: ast.VarDecl = .{ .syntax = path[path.len - 1] };
+    if ((decl.name() orelse return null).offset != name_offset) return null;
+    const keyword = decl.syntax.childToken(.keyword_const) orelse return null;
+    return .{ .start = keyword.offset, .end = keyword.range().end };
+}
+
+/// The `const` of the pointer or slice type written at `[start, end)`, with the whitespace after it
+fn ptrConst(r: *Resolver, file: FileId, start: u32, end: u32) resolve.Error!?struct { start: u32, end: u32 } {
+    const text = (try r.ctx.get(database.syntax.SourceText, file)).text;
+    const root = (try r.ctx.get(database.syntax.ParseFile, file)).rootNode();
+    const path = try root.coveringPath(r.arena, start);
+    const node = for (path) |n| {
+        const kind = n.kind();
+        if ((kind == .ptr_type or kind == .slice_type) and n.range().start == start and n.range().end == end) break n;
+    } else return null;
+    const keyword = node.childToken(.keyword_const) orelse return null;
+    var after = keyword.range().end;
+    while (after < end and std.ascii.isWhitespace(text[after])) after += 1;
+    return .{ .start = keyword.offset, .end = after };
 }
 
 /// Adds `.name => {}` for the enum or union tags that no prong covers, and `_ => {}` for a
