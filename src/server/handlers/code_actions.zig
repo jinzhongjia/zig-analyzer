@@ -577,7 +577,7 @@ fn removeParamAction(server: *Server, r: *Resolver, arena: Allocator, doc_uri: [
     };
     // Attach the same diagnostic sent by the client (a naming hint may share the position)
     for (client_diagnostics) |d| {
-        if (std.meta.eql(d.range, range) and d.message == .string and std.mem.eql(u8, d.message.string, ide.remove_param.unused_message)) {
+        if (std.meta.eql(d.range, range) and d.message == .string and std.mem.eql(u8, d.message.string, t.message)) {
             action.diagnostics = try arena.dupe(types.Diagnostic, &.{d});
             break;
         }

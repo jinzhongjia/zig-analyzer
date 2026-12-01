@@ -1,13 +1,13 @@
-//! Quick fixes for textDocument/codeAction:
-//! - Unused local names (AstGen's `unused ...` diagnostics): insert `_ = name;` (`_ = &name;` for
-//!   a `var`, an error set, or an error union)
+//! Quick fixes for textDocument/codeAction. Fixes of AstGen diagnostics are proposed from the code
+//! at the diagnostic's position and confirmed by AstGen (see `removes`), never chosen by message:
+//! - Unused local names: insert `_ = name;` (`_ = &name;` for a `var`, an error set, or an error
+//!   union)
 //! - Unused function parameters: alternatively, remove the parameter and the argument at each
 //!   call site (across files; see `remove_param.zig`)
 //! - Unused captures: alternatively, remove the capture or rename it to `_` (see
 //!   `unused_capture.zig`)
-//! - Pointless discards (`pointless discard of ...`): delete `_ = name;`
-//! - Local variables that are never mutated (`local variable is never mutated`): change `var` to
-//!   `const`
+//! - Pointless discards: delete `_ = name;`
+//! - Local variables that are never mutated: change `var` to `const`
 //! - Enum / union prongs missing from a switch: add `.name => {},` (and `_ => {},` for a
 //!   non-exhaustive enum), with `@panic("TODO")` instead of `{}` where the switch value is used
 //! - Fields missing from a struct initializer (those without a default value): add
@@ -35,6 +35,7 @@ const render = @import("../sema/render.zig");
 const organize_imports = @import("../ide_db/organize_imports.zig");
 const format = @import("format.zig");
 const unused_capture = @import("unused_capture.zig");
+const rename = @import("rename.zig");
 
 pub const Edit = struct { start: u32, end: u32, text: []const u8 };
 
@@ -52,9 +53,6 @@ pub const Action = struct {
     pub const Kind = enum { quickfix, refactor_extract, refactor_rewrite, source_organize_imports, source_fix_all };
 };
 
-const never_mutated_message = "local variable is never mutated";
-const pointless_discard_prefix = "pointless discard of ";
-
 /// Quick fixes available in the range `[start, end]`
 pub fn codeActions(r: *Resolver, file: FileId, start: u32, end: u32) resolve.Error![]const Action {
     var out: std.ArrayList(Action) = .empty;
@@ -62,39 +60,42 @@ pub fn codeActions(r: *Resolver, file: FileId, start: u32, end: u32) resolve.Err
     const check = try r.ctx.get(database.live.AstCheck, file);
     for (check.items) |d| {
         if (d.end < start or d.start > end) continue;
-        if (std.mem.eql(u8, d.message, never_mutated_message)) {
-            const edits = try useConst(r, file, text, d.start) orelse continue;
-            try out.append(r.arena, .{ .title = "use 'const'", .edits = edits, .diagnostic = .{ .start = d.start, .end = d.end, .message = d.message } });
+        const diagnostic: @FieldType(Action, "diagnostic") = .{ .start = d.start, .end = d.end, .message = d.message };
+        const name = ast.identName(text[d.start..d.end]);
+        if (try discardedAt(r, file, d.start)) {
+            const e = removeDiscard(text, d.start) orelse continue;
+            const edits = try r.arena.dupe(Edit, &.{e});
+            if (!try removes(r, file, d, edits)) continue;
+            try out.append(r.arena, .{ .title = try std.fmt.allocPrint(r.arena, "remove discard of `{s}`", .{name}), .edits = edits, .diagnostic = diagnostic });
             continue;
         }
-        const edit = if (std.mem.startsWith(u8, d.message, "unused ") and !std.mem.endsWith(u8, d.message, " label"))
-            try discard(r, file, text, d.start)
-        else if (std.mem.startsWith(u8, d.message, pointless_discard_prefix))
-            removeDiscard(text, d.start)
-        else
-            null;
-        const name = ast.identName(text[d.start..d.end]);
-        if (edit) |e| try out.append(r.arena, .{
-            .title = try std.fmt.allocPrint(r.arena, "{s} `{s}`", .{ if (e.text.len == 0) "remove discard of" else "discard", name }),
+        const local = try localAt(r, file, d.start) orelse continue;
+        if (local.binding.kind == .local_var) if (try useConst(r, file, text, d.start)) |edits| if (try removes(r, file, d, edits)) {
+            try out.append(r.arena, .{ .title = "use 'const'", .edits = edits, .diagnostic = diagnostic });
+            continue;
+        };
+        const discarded = try unusedDiscard(r, file, text, d);
+        if (discarded) |e| try out.append(r.arena, .{
+            .title = try std.fmt.allocPrint(r.arena, "discard `{s}`", .{name}),
             .edits = try r.arena.dupe(Edit, &.{e}),
-            .diagnostic = .{ .start = d.start, .end = d.end, .message = d.message },
+            .diagnostic = diagnostic,
         });
-        if (std.mem.eql(u8, d.message, "unused capture") or std.mem.eql(u8, d.message, "unused switch tag capture")) {
-            const f = try unused_capture.fix(r, file, d.start) orelse continue;
-            try out.append(r.arena, .{
-                .title = if (f.removed)
-                    try std.fmt.allocPrint(r.arena, "remove capture `{s}`", .{name})
-                else
-                    try std.fmt.allocPrint(r.arena, "rename `{s}` to `_`", .{name}),
-                .edits = f.edits,
-                .diagnostic = .{ .start = d.start, .end = d.end, .message = d.message },
-                // A discard, when offered, is preferred: it leaves the capture intact, and using
-                // the name later only takes deleting the discard. Renaming the payload of a prong
-                // is not preferred when its tag capture is unused too: the preferred fix of the
-                // tag removes it, and applying both would leave `|_|`, which is an error
-                .preferred = edit == null and !(if (f.tag) |tag| unusedTag(check.items, tag) else false),
-            });
-        }
+        if (local.binding.kind != .capture) continue;
+        const f = try unused_capture.fix(r, file, d.start) orelse continue;
+        if (!try removes(r, file, d, f.edits)) continue;
+        try out.append(r.arena, .{
+            .title = if (f.removed)
+                try std.fmt.allocPrint(r.arena, "remove capture `{s}`", .{name})
+            else
+                try std.fmt.allocPrint(r.arena, "rename `{s}` to `_`", .{name}),
+            .edits = f.edits,
+            .diagnostic = diagnostic,
+            // A discard, when offered, is preferred: it leaves the capture intact, and using
+            // the name later only takes deleting the discard. Renaming the payload of a prong
+            // is not preferred when its tag capture is unused too: the preferred fix of the
+            // tag removes it, and applying both would leave `|_|`, which is an error
+            .preferred = discarded == null and !(if (f.tag) |tag| try unusedTag(r, file, check.items, tag) else false),
+        });
     }
     if (try missingProngs(r, file, text, start)) |a| try out.append(r.arena, a);
     if (try missingFields(r, file, text, start)) |a| try out.append(r.arena, a);
@@ -124,20 +125,93 @@ pub fn organizeImports(r: *Resolver, file: FileId, start: u32, end: u32, opts: o
 /// Applies every fix in the file that leaves nothing to decide (`source.fixAll`): `var` to `const`
 /// and deleting pointless discards. LSP excludes fixes that suppress errors or are unsafe, so fixes
 /// of unused names (each one hides that a name is not used) and placeholders for missing prongs and
-/// fields are left out. Not offered when there is nothing to fix.
+/// fields are left out. Not offered when there is nothing to fix. The fixes are confirmed by AstGen
+/// together (see `removes`); when that fails, each one alone.
 pub fn fixAll(r: *Resolver, file: FileId) resolve.Error!?Action {
     const text = (try r.ctx.get(database.syntax.SourceText, file)).text;
     const check = try r.ctx.get(database.live.AstCheck, file);
-    var edits: std.ArrayList(Edit) = .empty;
+    var fixed: std.ArrayList(database.live.Diagnostic) = .empty;
+    var fixes: std.ArrayList([]const Edit) = .empty;
     for (check.items) |d| {
-        if (std.mem.eql(u8, d.message, never_mutated_message)) {
-            if (try useConst(r, file, text, d.start)) |e| try edits.appendSlice(r.arena, e);
-        } else if (std.mem.startsWith(u8, d.message, pointless_discard_prefix)) {
-            if (removeDiscard(text, d.start)) |e| try edits.append(r.arena, e);
-        }
+        const edits: []const Edit = if (try discardedAt(r, file, d.start))
+            try r.arena.dupe(Edit, &.{removeDiscard(text, d.start) orelse continue})
+        else if (try localAt(r, file, d.start)) |local|
+            if (local.binding.kind == .local_var) try useConst(r, file, text, d.start) orelse continue else continue
+        else
+            continue;
+        try fixed.append(r.arena, d);
+        try fixes.append(r.arena, edits);
     }
-    if (edits.items.len == 0) return null;
+    if (fixed.items.len == 0) return null;
+    var edits: std.ArrayList(Edit) = .empty;
+    for (fixes.items) |e| try edits.appendSlice(r.arena, e);
+    std.mem.sort(Edit, edits.items, {}, editBefore);
+    if (!try removesAll(r, file, fixed.items, edits.items)) {
+        edits.clearRetainingCapacity();
+        for (fixed.items, fixes.items) |d, e| if (try removes(r, file, d, e)) try edits.appendSlice(r.arena, e);
+        if (edits.items.len == 0) return null;
+        std.mem.sort(Edit, edits.items, {}, editBefore);
+    }
     return .{ .title = "Fix all auto-fixable problems", .kind = .source_fix_all, .edits = edits.items };
+}
+
+fn editBefore(_: void, a: Edit, b: Edit) bool {
+    return a.start < b.start;
+}
+
+/// Whether applying `edits` removes the AstGen diagnostic `d` without adding another AstGen error.
+/// AstGen diagnostics carry no codes and their text is not an interface, so a fix is never chosen
+/// by reading the message: it is proposed from the code at the diagnostic's position and kept
+/// when AstGen itself no longer reports the diagnostic after the edit. A check that cannot run
+/// confirms nothing.
+pub fn removes(r: *Resolver, file: FileId, d: database.live.Diagnostic, edits: []const Edit) resolve.Error!bool {
+    return removesAll(r, file, &.{d}, edits);
+}
+
+/// `removes` for several diagnostics and their edits together (sorted, non-overlapping)
+fn removesAll(r: *Resolver, file: FileId, ds: []const database.live.Diagnostic, edits: []const Edit) resolve.Error!bool {
+    const checked = try r.arena.alloc(rename.Edit, edits.len);
+    for (edits, checked) |e, *c| c.* = .{ .start = e.start, .end = e.end, .text = e.text };
+    const errors = try rename.astGenErrors(r, file, checked) orelse return false;
+    for (errors.after) |a| for (ds) |d| {
+        if (a.start == d.start and std.mem.eql(u8, a.message, d.message)) return false;
+    };
+    return (try rename.newAstGenErrors(r.arena, errors.before, errors.after)).len == 0;
+}
+
+/// A local binding (parameter, local constant or variable, capture) and where it is
+const Local = struct { item: u32, binding: Body.Binding };
+
+/// The local binding whose name starts at `offset`
+fn localAt(r: *Resolver, file: FileId, offset: u32) resolve.Error!?Local {
+    const item = try r.ownerAt(file, offset, false) orelse return null;
+    const node = try r.itemNode(file, item) orelse return null;
+    if (offset < node.offset) return null;
+    const b = try r.body(file, item);
+    const id = b.bindingAt(offset - node.offset) orelse return null;
+    return .{ .item = item, .binding = b.binding(id) };
+}
+
+/// Whether `offset` is the start of the operand of a discard (`_ = name;`), where AstGen reports a
+/// pointless discard
+fn discardedAt(r: *Resolver, file: FileId, offset: u32) resolve.Error!bool {
+    const item = try r.ownerAt(file, offset, false) orelse return false;
+    const node = try r.itemNode(file, item) orelse return false;
+    if (offset < node.offset) return false;
+    const b = try r.body(file, item);
+    const rel = offset - node.offset;
+    for (b.exprs) |e| switch (e) {
+        .assign => |a| if (a.op == .equal and b.isUnderscore(a.lhs) and b.expr(a.rhs) == .name_ref and b.range(a.rhs).start == rel) return true,
+        else => {},
+    };
+    return false;
+}
+
+/// The discard (`_ = name;`, see `discard`) of the local binding at the AstGen diagnostic `d`, when
+/// it removes `d`: the diagnostic then reports the binding as unused
+pub fn unusedDiscard(r: *Resolver, file: FileId, text: []const u8, d: database.live.Diagnostic) resolve.Error!?Edit {
+    const e = try discard(r, file, text, d.start) orelse return null;
+    return if (try removes(r, file, d, &.{e})) e else null;
 }
 
 /// Replaces only complete string literals; the multiline form is decoded token by token, so that
@@ -717,10 +791,13 @@ fn captureBody(b: *const Body, id: Body.BindingId) ?Body.ExprId {
     return null;
 }
 
-/// AstGen reports the tag capture at `offset` as unused
-fn unusedTag(items: []const database.live.Diagnostic, offset: u32) bool {
+/// AstGen reports the tag capture at `offset` as unused: a diagnostic there is removed by the fix
+/// of that capture
+fn unusedTag(r: *Resolver, file: FileId, items: []const database.live.Diagnostic, offset: u32) resolve.Error!bool {
     for (items) |d| {
-        if (d.start == offset and std.mem.eql(u8, d.message, "unused switch tag capture")) return true;
+        if (d.start != offset) continue;
+        const f = try unused_capture.fix(r, file, offset) orelse return false;
+        if (try removes(r, file, d, f.edits)) return true;
     }
     return false;
 }

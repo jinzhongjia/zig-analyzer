@@ -32,8 +32,6 @@ const rename = @import("rename.zig");
 const code_actions = @import("code_actions.zig");
 const builtins = @import("builtins.zig");
 
-pub const unused_message = "unused function parameter";
-
 /// A parameter that can be removed
 pub const Target = struct {
     file: FileId,
@@ -48,6 +46,9 @@ pub const Target = struct {
     end: u32,
     /// The function is pub: other files may call it
     public: bool,
+    /// Message of the AstGen diagnostic that reports the parameter as unused (empty when the
+    /// target is not from a diagnostic)
+    message: []const u8 = "",
 };
 
 /// Reason why the parameter cannot be removed
@@ -64,14 +65,18 @@ pub const Outcome = union(enum) {
     failed: Problem,
 };
 
-/// The unused parameters within `[start, end]` that can be removed
+/// The unused parameters within `[start, end]` that can be removed: AstGen diagnostics on a
+/// parameter name that discarding the parameter removes (see `code_actions.unusedDiscard`)
 pub fn targets(r: *Resolver, file: FileId, start: u32, end: u32) resolve.Error![]const Target {
     var out: std.ArrayList(Target) = .empty;
+    const text = (try r.ctx.get(database.syntax.SourceText, file)).text;
     const check = try r.ctx.get(database.live.AstCheck, file);
     for (check.items) |d| {
         if (d.end < start or d.start > end) continue;
-        if (!std.mem.eql(u8, d.message, unused_message)) continue;
-        if (try target(r, file, d.start)) |t| try out.append(r.arena, t);
+        var t = try target(r, file, d.start) orelse continue;
+        if (try code_actions.unusedDiscard(r, file, text, d) == null) continue;
+        t.message = d.message;
+        try out.append(r.arena, t);
     }
     return out.items;
 }
@@ -222,13 +227,14 @@ fn fail(file: FileId, offset: ?u32, message: []const u8) Outcome {
 /// After the edits are applied, the file must have no new AstGen errors (matched against the
 /// errors before the edits by position and message). The only exception is another parameter in
 /// the parameter list becoming unused as a result (removing `x` from `comptime T: type, x: T`
-/// leaves `T` unused): this is equivalent to the error before the removal, and that parameter
-/// can be removed next. Edits whose errors are unknown are refused.
+/// leaves `T` unused): an error on that parameter with the same message as the one reporting `t`
+/// is equivalent to the error before the removal, and that parameter can be removed next. Edits
+/// whose errors are unknown are refused.
 fn verify(r: *Resolver, t: Target, param_list: TextRange, fe: rename.FileEdits) resolve.Error!?Problem {
     const errors = try rename.astGenErrors(r, fe.file, fe.edits) orelse
         return .{ .file = fe.file, .offset = null, .message = rename.unchecked_message };
     for (try rename.newAstGenErrors(r.arena, errors.before, errors.after)) |a| {
-        if (fe.file == t.file and std.mem.eql(u8, a.message, unused_message) and param_list.contains(a.start)) continue;
+        if (fe.file == t.file and t.message.len != 0 and std.mem.eql(u8, a.message, t.message) and param_list.contains(a.start)) continue;
         return .{ .file = fe.file, .offset = a.start, .message = try std.fmt.allocPrint(r.arena, "the edit would cause an error here: {s}", .{a.message}) };
     }
     return null;
