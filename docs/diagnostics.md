@@ -9,7 +9,7 @@ This document defines the consistency the published diagnostics guarantee agains
 For **the same disk contents, the same Zig version, and the same build step and build arguments**, the published diagnostics equal the output of `zig build <step>` entry by entry:
 
 - the file and the start and end positions (the ErrorBundle span) are exactly the same;
-- the severity and the message text are identical verbatim, and notes and reference traces correspond one to one (mapped to `relatedInformation`);
+- the severity and the message text are identical verbatim, and notes and the references of reference traces correspond one to one (mapped to `relatedInformation`);
 - nothing extra is reported (generic function bodies that are not analyzed, files not in the compile set, except for the live diagnostics of the files in module directories described below), and nothing is missing (including link errors).
 
 | Source | Trigger | Implementation |
@@ -33,7 +33,7 @@ A check that could not run (`zig ast-check` cannot be started, crashes, or is en
 
 ## Notes, reference traces, and compile log output
 
-Notes and reference traces map to `relatedInformation`, with messages as in `zig build`. The `@compileLog` output is appended to the `found compile log statement` error, or, when the compiler ties it to no error, to the first error under the build root. When unsaved changes hide that error, the output is published on its own with severity Information.
+Notes and the references of reference traces map to `relatedInformation`, with messages as in `zig build`. The trailing reference trace entry without a location (`N reference(s) hidden; use '-freference-trace=M' ...`) is not published: it only tells the command-line user to pass a flag, which an editor user cannot do. The `@compileLog` output is appended to the `found compile log statement` error, or, when the compiler ties it to no error, to the first error under the build root. When unsaved changes hide that error, the output is published on its own with severity Information.
 
 ## Validation of error bundles
 
