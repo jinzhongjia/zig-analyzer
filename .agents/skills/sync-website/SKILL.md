@@ -5,7 +5,8 @@ description: Bring the zig-analyzer.dev website (website/index.html) in line wit
 
 # Sync the website with the repository
 
-The website is one static page, `website/index.html` (with `style.css` and `main.js`), deployed to
+The website is static pages, `website/index.html` and `website/configuration.html` (with
+`style.css` and `main.js`), deployed to
 zig-analyzer.dev by `.github/workflows/website.yml`: a pull request that touches `website/**`
 gets a preview URL (`pr-<number>-zig-analyzer` on workers.dev), and the push to `main` deploys
 production. There is no build step and no generator: every fact on the page is written by hand
@@ -23,6 +24,17 @@ and copied from a source in the repository, so it goes stale when that source ch
 | `#editors` cards | Editors with an own plugin or extension, their link and minimum version | README "Editor support", `editors/*/README.md`, `.github/workflows/mirror.yml` (mirror repositories) |
 | `#editors` "Other editors" card | Editors set up by configuration only | README "Editor support", `docs/editors.md` headings |
 | `#editors` `.section-lead` | What the plugins do for the server (install, signature check) | `editors/*/README.md` |
+
+Search engine metadata, kept in step with the pages:
+
+- Each page's `<head>` has a `<link rel="canonical">` and an `og:url` with its clean URL
+  (`https://zig-analyzer.dev/`, `https://zig-analyzer.dev/configuration`), its own `<title>`,
+  `description`, and `og:title` / `og:description`; `index.html` also has the JSON-LD
+  `SoftwareApplication`, whose description follows the README intro.
+- `website/sitemap.xml` lists every page by its clean URL; a new page gets an entry.
+  `website/robots.txt` points to the sitemap (Cloudflare prepends its managed content signals).
+- Links between pages use the clean root-relative URLs (`/`, `/configuration`, `/#install`):
+  Cloudflare redirects `*.html` to them with a 307.
 
 ## 2. Find what changed
 
@@ -55,15 +67,16 @@ Compare every row of the table above against the page, not only the rows the log
 
 ## 4. Check
 
-Render the page and look at it (light and dark if colors changed, and a narrow width if a grid
+Serve the site with `npx wrangler dev --port 8799` (the root-relative links do not resolve over
+`file://`), then render the page and look at it (light and dark if colors changed, and a narrow width if a grid
 changed):
 
 ```sh
 mkdir -p /tmp/za-site
 google-chrome-stable --headless --disable-gpu --window-size=1280,3400 \
-  --screenshot=/tmp/za-site/wide.png "file://$PWD/website/index.html"
+  --screenshot=/tmp/za-site/wide.png http://localhost:8799/
 google-chrome-stable --headless --disable-gpu --window-size=600,5000 \
-  --screenshot=/tmp/za-site/narrow.png "file://$PWD/website/index.html"
+  --screenshot=/tmp/za-site/narrow.png http://localhost:8799/
 ```
 
 Read the screenshots. Check every changed link resolves (`curl -sI <url> | head -n 1`).
