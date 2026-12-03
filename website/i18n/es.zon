@@ -1,0 +1,276 @@
+// The es translation of en.zon. See tools/website.zig.
+.{
+    .@"meta.og_image_alt" = "zig-analyzer: un servidor de lenguaje para Zig",
+
+    .@"ui.skip" = "Saltar al contenido",
+    .@"ui.home" = "Inicio de zig-analyzer",
+    .@"ui.primary" = "Navegación principal",
+    .@"ui.language" = "Idioma",
+    .@"ui.github" = "Repositorio en GitHub",
+    .@"ui.theme" = "Cambiar el tema de color",
+    .@"ui.copy" = "Copiar",
+    .@"ui.copied" = "Copiado",
+    .@"ui.copy_command" = "Copiar el comando",
+    .@"ui.copy_code" = "Copiar el código",
+
+    .@"nav.features" = "Funciones",
+    .@"nav.install" = "Instalación",
+    .@"nav.editors" = "Editores",
+    .@"nav.configuration" = "Configuración",
+    .@"nav.changelog" = "Cambios",
+
+    .@"footer.license" = "Licencia MIT",
+    .@"footer.affiliation" = "Sin relación con la Zig Software Foundation.",
+
+    .@"home.title" = "zig-analyzer: un servidor de lenguaje (LSP) para Zig",
+    .@"home.description" = "Un servidor de lenguaje (LSP) para Zig, construido sobre un motor de consultas incremental. Diagnósticos del propio Zig, evaluación de comptime, integración con el sistema de compilación, navegación, autocompletado y refactorización.",
+    .@"home.og_title" = "zig-analyzer: un servidor de lenguaje para Zig",
+    .@"home.og_description" = "Un servidor de lenguaje para Zig, construido sobre un motor de consultas incremental.",
+    .@"home.ld_description" = "Un servidor de lenguaje (LSP) para Zig, construido sobre un motor de consultas incremental.",
+    .@"home.eyebrow" = "Para Zig 0.17 · Última versión →",
+    .@"home.h1" =
+    \\Un servidor de lenguaje<br>para <span class="accent">Zig</span>.
+    ,
+    .@"home.lead" = "Construido sobre un motor de consultas incremental. Los errores vienen solo del propio Zig, comptime se evalúa y el modelo del proyecto proviene del sistema de compilación oficial.",
+    .@"home.get_started" = "Empezar",
+    .@"home.view_github" = "Ver en GitHub",
+    .@"home.editor_label" = "Un editor que muestra las pistas en línea y el hover de zig-analyzer",
+
+    .@"home.features.lead" = "La precisión primero: los resultados son correctos y completos, nunca truncados ni aproximados por velocidad.",
+    .@"home.features.diagnostics.title" = "Diagnósticos de Zig",
+    .@"home.features.diagnostics.text" = "Los errores vienen solo del propio Zig: AstGen dentro del proceso mientras escribes y <code>zig build</code> al guardar. Opcionalmente se puede marcar el código inactivo.",
+    .@"home.features.comptime.title" = "Evaluación de comptime",
+    .@"home.features.comptime.text" = "Se evalúan los genéricos y los constructores de tipos, y el cuerpo de las funciones genéricas se analiza con las instancias de sus puntos de llamada.",
+    .@"home.features.build.title" = "Integración con el sistema de compilación",
+    .@"home.features.build.text" = "El modelo del proyecto proviene del protocolo oficial del sistema de compilación. Los archivos sin <code>build.zig</code> usan el modo de archivo único.",
+    .@"home.features.navigation.title" = "Navegación",
+    .@"home.features.navigation.text" = "Ir a la definición, la declaración y la definición de tipo; buscar referencias; resaltado en el documento; símbolos del documento y del espacio de trabajo.",
+    .@"home.features.editing.title" = "Edición",
+    .@"home.features.editing.text" = "Autocompletado con importación automática y snippets, hover, ayuda de firmas, pistas en línea y tokens semánticos.",
+    .@"home.features.refactoring.title" = "Refactorización",
+    .@"home.features.refactoring.text" = "Renombrar, además de acciones de código para nombres sin usar, <code>var</code> a <code>const</code>, ramas de switch y campos de struct que faltan, y para organizar las importaciones.",
+    .@"home.features.formatting.title" = "Formato",
+    .@"home.features.formatting.text" = "Idéntico a <code>zig fmt</code>, para <code>.zig</code> y <code>.zon</code>, con una edición por región modificada.",
+    .@"home.features.zon.title" = "Archivos ZON",
+    .@"home.features.zon.text" = "Resaltado, formato y diagnósticos en cualquier <code>.zon</code>; autocompletado, navegación y pistas en línea para importaciones tipadas y <code>build.zig.zon</code>.",
+    .@"home.features.hints.title" = "Avisos opcionales",
+    .@"home.features.hints.text" = "Comprobación de nombres según la guía de estilo de Zig con renombrados seguros, y declaraciones privadas sin usar. Los comentarios los desactivan por línea o por rango.",
+
+    .@"home.install.lead" = "Cada paquete instala la compilación <code>ReleaseSafe</code> de la última versión, con su información de depuración.",
+    .@"home.install.tabs" = "Método de instalación",
+    .@"home.install.archive" = "Archivo",
+    .@"home.install.source" = "Código fuente",
+    .@"home.install.brew" =
+    \\macOS y Linux, con <a href="https://brew.sh">Homebrew</a>:
+    ,
+    .@"home.install.aur" =
+    \\x86_64 y aarch64, desde el <a href="https://aur.archlinux.org/packages/zig-analyzer-bin">AUR</a>, con un asistente como yay; <a href="https://aur.archlinux.org/packages/zig-analyzer">zig-analyzer</a> compila la versión desde el código fuente:
+    ,
+    .@"home.install.scoop" =
+    \\x86_64 y aarch64, con <a href="https://scoop.sh">Scoop</a>:
+    ,
+    .@"home.install.release" =
+    \\Cada <a href="https://github.com/jinzhongjia/zig-analyzer/releases">versión</a> incluye un archivo para x86_64 y aarch64 en Linux, macOS y Windows, firmado con minisign y con una atestación de procedencia de la compilación. Pon <code>zig-analyzer</code> en el <code>PATH</code> y deja junto a él el archivo de información de depuración.
+    ,
+    .@"home.install.from_source" = "Requiere Zig <strong>0.17.0</strong> o <strong>0.17.1</strong>:",
+
+    .@"home.editors.lead" = "Los plugins pueden instalar el servidor por ti y comprobar su firma.",
+    .@"home.editors.setup" = "Configurar un plugin y el servidor →",
+    .@"home.editors.vscode" = "Extensión en el Marketplace y en Open VSX.",
+    .@"home.editors.zed" = "Extensión, usada junto con la extensión de Zig.",
+    .@"home.editors.nvim" = "Plugin <code>zig-analyzer.nvim</code>, o solo el cliente integrado.",
+    .@"home.editors.vim" = "Plugin <code>zig-analyzer.vim</code>, para yegappan/lsp o vim-lsp.",
+    .@"home.editors.emacs" = "Paquete <code>zig-analyzer.el</code>, para el Eglot integrado.",
+    .@"home.editors.other.title" = "Otros editores",
+    .@"home.editors.other.text" = "Helix, Sublime Text, Kate, los IDE de JetBrains, coc.nvim y cualquier cliente LSP.",
+
+    .@"config.title" = "Plugins de editor y configuración · zig-analyzer",
+    .@"config.description" = "Cómo configurar los plugins de editor de zig-analyzer, cómo configurar el servidor desde el editor y cómo compartir la configuración de un proyecto con zig-analyzer.zon.",
+    .@"config.og_title" = "zig-analyzer: plugins de editor y configuración",
+    .@"config.og_description" = "Configura los plugins de editor y zig-analyzer, por editor o por proyecto con zig-analyzer.zon.",
+    .@"config.toc" = "En esta página",
+    .@"config.tabs" = "Editor",
+    .@"config.lead" = "Configura un plugin para tu editor y luego el servidor: en el editor para ti, o en <code>zig-analyzer.zon</code> para todos los que trabajan en un proyecto.",
+    .@"config.h1" = "Plugins de editor y configuración",
+
+    .@"config.plugins.title" = "Plugins",
+
+    .@"config.settings.title" = "Configuración del editor",
+
+    .@"config.options.title" = "Todas las opciones",
+
+    .@"config.troubleshooting.title" = "Solución de problemas",
+
+    .@"config.other.tab" = "Otros editores",
+
+    .@"config.plugins.p1" = "Cada plugin inicia el servidor para los archivos <code>.zig</code> y <code>.zon</code> y necesita Zig 0.17.0 o 0.17.1 en el <code>PATH</code> (o en el ajuste <code>zig.path</code>). Los plugins de VS Code, Neovim, Vim y Emacs instalan una versión del servidor solo cuando ejecutas su comando de instalación; Zed descarga una por su cuenta. Todos comprueban primero la firma minisign y el SHA-256 de la versión.",
+
+    .@"config.h.install" = "Instalación",
+    .@"config.h.server" = "Servidor",
+    .@"config.h.settings" = "Ajustes",
+    .@"config.h.commands" = "Comandos",
+
+    .@"config.vscode.p1" =
+    \\Busca <code>zig-analyzer</code> en la vista de extensiones, desde el <a href="https://marketplace.visualstudio.com/items?itemName=jinzhongjia.zig-analyzer">Visual Studio Marketplace</a> u <a href="https://open-vsx.org/extension/jinzhongjia/zig-analyzer">Open VSX</a> (VSCodium, Cursor). Después ejecuta <strong>zig-analyzer: Install Server</strong> desde la paleta de comandos.
+    ,
+    .@"config.vscode.p2" = "La extensión ejecuta <code>zig-analyzer.server.path</code> si está definido; si no, la versión instalada con <strong>Install Server</strong>; si no, <code>zig-analyzer</code> del <code>PATH</code>. Una vez al día busca una versión más reciente y ofrece instalarla (<code>zig-analyzer.server.checkUpdates</code> lo desactiva).",
+    .@"config.vscode.p3" = "Las opciones del servidor son ajustes de VS Code bajo <code>zig-analyzer.</code>, uno por opción. Solo se envían al servidor los ajustes que defines.",
+    .@"config.vscode.p4" = "Ajustes de la propia extensión: <code>zig-analyzer.server.path</code>, <code>server.extraEnv</code>, <code>server.checkUpdates</code>, <code>trace.server</code> (registrar los mensajes LSP en el canal de salida) y <code>debug.adapter</code>.",
+    .@"config.vscode.p5" = "Haz clic en el elemento <code>zig-analyzer</code> de la barra de estado o usa la paleta de comandos: <strong>Restart Server</strong>, <strong>Install Server</strong>, <strong>Reload Workspace</strong> (volver a ejecutar <code>build.zig</code>), <strong>Run</strong>, <strong>Debug</strong>, y <strong>Show Server Status</strong>, <strong>File Status</strong>, <strong>Syntax Tree</strong>, <strong>Module Graph</strong>, <strong>Packages</strong>. Las pruebas de los archivos abiertos aparecen en la vista de pruebas.",
+    .@"config.vscode.p6" =
+    \\La extensión de Zig (<code>ziglang.vscode-zig</code>) no es necesaria. Con ambas activadas, ZLS también se ejecuta y ambas formatean los archivos Zig; desactiva la extensión de Zig. <a href="https://github.com/jinzhongjia/zig-analyzer/tree/main/editors/vscode">README de la extensión →</a>
+    ,
+
+    .@"config.zed.p1" = "Instala tanto la extensión <strong>Zig</strong> (gramática, resaltado, tipos de archivo) como la extensión <strong>zig-analyzer</strong> desde la página de extensiones de Zed (<code>zed: extensions</code>).",
+    .@"config.zed.p2" =
+    \\La extensión inicia <code>lsp.zig-analyzer.binary.path</code> si está definido; si no, <code>zig-analyzer</code> del <code>PATH</code>; si no, una versión que descarga y verifica. El ajuste <code>download</code> elige la versión (<code>{ "version": "v0.5.0", "optimize": "ReleaseFast" }</code>) o, con <code>false</code>, desactiva las descargas. Zed es la única integración que actualiza el servidor sin preguntar; fija una versión para evitarlo.
+    ,
+    .@"config.zed.p3" =
+    \\Pon zig-analyzer en primer lugar y desactiva ZLS; las opciones del servidor van en <code>lsp.zig-analyzer.settings</code>. <code>"semantic_tokens": "combined"</code> mantiene el resaltado de Zed y añade los tokens del servidor, lo que encaja con <code>semantic_tokens.mode = .partial</code> en el servidor.
+    ,
+    .@"config.zed.p4" =
+    \\Los ajustes se envían al iniciar y cada vez que cambian; <code>editor: restart language server</code> reinicia el servidor. <a href="https://github.com/jinzhongjia/zig-analyzer/tree/main/editors/zed">README de la extensión →</a>
+    ,
+
+    .@"config.nvim.p1" = "Neovim 0.12+. Con el <code>vim.pack</code> integrado:",
+    .@"config.nvim.p2" = "O con lazy.nvim, donde <code>opts</code> se pasa a <code>setup()</code>:",
+    .@"config.nvim.p3" = "<code>:ZigAnalyzer install</code> instala la última versión (<code>:ZigAnalyzer install v0.5.0 ReleaseFast</code> elige una) y reinicia los servidores en ejecución; necesita <code>curl</code> y <code>tar</code>. El plugin ejecuta <code>cmd</code> de <code>setup()</code> si está definido; si no, la versión instalada; si no, <code>zig-analyzer</code> del <code>PATH</code>. Avisa de una versión más reciente una vez por sesión (<code>check_updates = false</code> lo desactiva).",
+    .@"config.nvim.p4" = "<code>setup()</code> acepta cualquier campo de <code>vim.lsp.Config</code>; las opciones del servidor van en <code>settings</code> como una tabla de Lua:",
+    .@"config.nvim.p5" =
+    \\<code>:ZigAnalyzer status</code>, <code>fileStatus</code>, <code>syntaxTree</code>, <code>moduleGraph</code>, <code>reloadWorkspace</code>, <code>restart</code>, <code>install</code> y <code>checkUpdates</code>. Consulta <code>:help zig-analyzer</code> y <code>:checkhealth zig-analyzer</code>. <a href="https://github.com/jinzhongjia/zig-analyzer.nvim">Repositorio del plugin →</a>
+    ,
+
+    .@"config.vim.p1" =
+    \\Instala el plugin junto con <a href="https://github.com/yegappan/lsp">yegappan/lsp</a> (Vim 9) o <a href="https://github.com/prabirshrestha/vim-lsp">vim-lsp</a>; registra el servidor en el que esté cargado. Con vim-plug:
+    ,
+    .@"config.vim.p2" = "<code>:ZigAnalyzer install</code> instala la última versión (<code>:ZigAnalyzer install v0.5.0 ReleaseFast</code> elige una) y reinicia el servidor en ejecución; necesita <code>curl</code>, <code>tar</code> y <code>sha256sum</code> o <code>shasum</code>, y comprueba la firma si <code>minisign</code> está instalado. El plugin ejecuta <code>g:zig_analyzer_cmd</code> si está definido; si no, la versión instalada; si no, <code>zig-analyzer</code> del <code>PATH</code>. <code>g:zig_analyzer_check_updates = 0</code> desactiva la búsqueda de actualizaciones.",
+    .@"config.vim.p3" =
+    \\Consulta <code>:help zig_analyzer</code> para los ajustes y los subcomandos de <code>:ZigAnalyzer</code>. <a href="https://github.com/jinzhongjia/zig-analyzer.vim">Repositorio del plugin →</a>
+    ,
+
+    .@"config.emacs.p1" =
+    \\Emacs 29.1+ con <a href="https://melpa.org/#/zig-mode"><code>zig-mode</code></a> o <a href="https://melpa.org/#/zig-ts-mode"><code>zig-ts-mode</code></a>. El paquete registra el servidor en el Eglot integrado y lo inicia en los buffers de Zig:
+    ,
+    .@"config.emacs.p2" = "<strong>M-x zig-analyzer-install-server</strong> instala una versión (necesita <code>minisign</code>, <code>curl</code> y <code>tar</code>). El paquete usa <code>zig-analyzer-executable</code> si está definido; si no, la versión instalada; si no, <code>zig-analyzer</code> del <code>PATH</code>.",
+    .@"config.emacs.p3" = "<code>zig-analyzer-settings</code> es una plist: los arrays son vectores y false es <code>:json-false</code>. Defínela antes de <code>zig-analyzer-mode</code>, o ejecuta <code>M-x zig-analyzer-restart</code> tras un cambio.",
+    .@"config.emacs.p4" =
+    \\<code>M-x zig-analyzer-status</code>, <code>zig-analyzer-file-status</code>, <code>zig-analyzer-syntax-tree</code>, <code>zig-analyzer-module-graph</code>, <code>zig-analyzer-reload-workspace</code>, <code>zig-analyzer-restart</code> y <code>zig-analyzer-show-log</code>. <a href="https://github.com/jinzhongjia/zig-analyzer.el">Repositorio del paquete →</a>
+    ,
+
+    .@"config.other.p1" = "Cualquier cliente LSP funciona sin plugin. Inicia <code>zig-analyzer</code> por stdio sin argumentos, asócialo a los archivos <code>.zig</code> y <code>.zon</code>, usa como raíz el directorio más cercano con <code>build.zig</code> o <code>.git</code>, y desactiva ZLS para que solo se ejecute un servidor. Los ajustes van en <code>initializationOptions</code>, o en la sección <code>zig-analyzer</code> de <code>workspace/configuration</code>. Por ejemplo, Helix:",
+    .@"config.other.p2" =
+    \\Las configuraciones para Helix, Sublime Text, Kate, los IDE de JetBrains (LSP4IJ), coc.nvim y Neovim o Eglot sin plugin están en <a href="https://github.com/jinzhongjia/zig-analyzer/blob/main/docs/editors.md">docs/editors.md →</a>
+    ,
+
+    .@"config.h.from_the_reference_file_to_your_editor" = "Del archivo de referencia a tu editor",
+    .@"config.h.how_the_server_receives_them" = "Cómo los recibe el servidor",
+
+    .@"config.settings.p1" =
+    \\El servidor lee sus ajustes de dos sitios: el editor, para ti, y el <code>zig-analyzer.zon</code> de un proyecto, para todos. Ambos tienen la estructura de <a href="https://github.com/jinzhongjia/zig-analyzer/blob/main/zig-analyzer.default.zon"><code>zig-analyzer.default.zon</code></a>, el archivo de referencia que enumera cada opción con su valor predeterminado y lo que hace.
+    ,
+    .@"config.settings.p2" =
+    \\La referencia está escrita en ZON. Los editores envían la misma estructura como JSON: un struct anidado se convierte en un objeto, una lista en un array y un literal de enum como <code>.partial</code> en la cadena <code>"partial"</code>. Las opciones que omites conservan su valor predeterminado.
+    ,
+    .@"config.settings.li1" =
+    \\Al iniciar en <code>initializationOptions</code>, y después en la sección <code>zig-analyzer</code> de <code>workspace/configuration</code> y <code>workspace/didChangeConfiguration</code>. En ambos se acepta un envoltorio exterior <code>"zig-analyzer"</code>.
+    ,
+    .@"config.settings.li2" = "Los ajustes que llegan después sustituyen a los actuales; cambiar un ajuste que usa la compilación (como <code>build.args</code>) reinicia los proyectos; <code>zig.path</code> surte efecto tras reiniciar el servidor.",
+    .@"config.settings.li3" = "Una opción desconocida, o un valor del tipo incorrecto, se informa como advertencia; esa opción conserva su valor predeterminado y las demás se siguen aplicando.",
+
+    .@"config.h.create_it" = "Crearlo",
+    .@"config.h.how_it_is_used" = "Cómo se usa",
+
+    .@"config.project.p1" = "Un proyecto puede confirmar sus ajustes en el repositorio, para que todos obtengan los mismos argumentos de compilación, diagnósticos y comprobaciones, usen el editor que usen.",
+    .@"config.project.li1" =
+    \\Copia <a href="https://github.com/jinzhongjia/zig-analyzer/blob/main/zig-analyzer.default.zon"><code>zig-analyzer.default.zon</code></a> del repositorio, o empieza con un archivo vacío.
+    ,
+    .@"config.project.li2" = "Guárdalo como <code>zig-analyzer.zon</code> en la raíz del proyecto, el directorio con <code>build.zig</code>. Un proyecto anidado (como un ejemplo con su propio <code>build.zig</code>) lee su propio archivo.",
+    .@"config.project.li3" = "Conserva solo las opciones que necesita el proyecto y confírmalo en el repositorio.",
+    .@"config.project.li4" = "<strong><code>zig-analyzer.default.zon</code> es una referencia, no un archivo de configuración.</strong> El servidor nunca lo lee del disco; incluye el mismo texto dentro del binario para el autocompletado y el hover en <code>zig-analyzer.zon</code>. Solo tiene efecto un archivo llamado <code>zig-analyzer.zon</code> en la raíz de un proyecto.",
+    .@"config.project.li5" = "<strong>El archivo manda.</strong> Cada opción escrita en <code>zig-analyzer.zon</code> tiene prioridad sobre la misma opción en el editor de cada miembro del equipo. Las opciones que omite vienen del editor. Por eso, copiar todo el archivo de referencia fija cada opción del proyecto a su valor predeterminado, y debes conservar solo lo que cambias.",
+    .@"config.project.li6" = "<strong>Solo opciones de proyecto.</strong> Se pueden definir las opciones escritas como campos en el archivo de referencia: <code>build.args</code>, <code>diagnostics.steps</code>, <code>diagnostics.compiler</code>, <code>imports</code>, <code>naming</code>, <code>unused</code> y <code>lint</code>. Las que aparecen en comentarios marcados como <em>editor only</em> (<code>zig</code>, <code>inlay_hints</code>, <code>hover</code>, <code>log</code>, ...) son personales; escritas aquí se informan y se ignoran, y el resto del archivo se sigue aplicando.",
+    .@"config.project.li7" = "<strong>Las rutas son relativas a la raíz del proyecto.</strong> Los patrones de <code>naming.exclude</code> son rutas separadas por <code>/</code> desde el directorio de <code>zig-analyzer.zon</code> (desde la raíz del espacio de trabajo en los ajustes del editor).",
+    .@"config.project.li8" = "<strong>Los cambios se aplican al guardar.</strong> Guardar el archivo, o que cambie en el disco (por un <code>git pull</code>, por ejemplo), reinicia el proyecto con los nuevos ajustes. Los resultados anteriores se mantienen hasta que termina la nueva compilación.",
+    .@"config.project.li9" = "<strong>Un error hace ignorar todo el archivo.</strong> Un error de sintaxis, un tipo incorrecto o una opción desconocida se muestra en su ubicación, en el archivo y como advertencia, y todo el archivo se ignora hasta corregirlo, así que una errata nunca aplica media configuración.",
+    .@"config.project.li10" = "<strong>El editor ayuda.</strong> En <code>zig-analyzer.zon</code>, el autocompletado ofrece las opciones y los valores de enum que se pueden definir, y el hover muestra la descripción de cada opción del archivo de referencia.",
+
+    .@"config.options.p1" =
+    \\Un resumen de <code>zig-analyzer.default.zon</code>, que tiene la descripción completa y un ejemplo de cada una. Las opciones de <span class="scope project">proyecto</span> se pueden definir en el editor y en <code>zig-analyzer.zon</code>; las de <span class="scope">editor</span>, solo en el editor.
+    ,
+
+    .@"config.trouble.li1" = "<strong>Un ajuste no se aplica.</strong> Comprueba si el <code>zig-analyzer.zon</code> del proyecto lo define; el archivo manda sobre el editor. Comprueba también que el archivo no tenga errores, ya que un error hace ignorar todo el archivo.",
+    .@"config.trouble.li2" = "<strong>No hay diagnósticos del compilador.</strong> Ejecuta <code>zig version</code>: los proyectos necesitan 0.17.0 o 0.17.1. Añade a <code>build.zig</code> un paso <code>check</code> que dependa de los pasos de compilación y de las pruebas, o define <code>diagnostics.steps</code>.",
+    .@"config.trouble.li3" = "<strong>Se ejecutan dos servidores.</strong> ZLS y zig-analyzer dan diagnósticos y formato; desactiva ZLS en el editor o en la otra extensión de Zig.",
+    .@"config.trouble.li4" = "<strong>Otra cosa.</strong> Pon <code>log.level</code> en <code>.debug</code> y <code>log.file</code> en una ruta, y usa los comandos de estado del plugin para ver lo que el servidor sabe del proyecto y del archivo.",
+
+    .@"config.scope.editor" = "editor",
+    .@"config.scope.project" = "proyecto",
+
+    .@"config.settings.where" = "Dónde",
+
+    .@"config.options.option" = "Opción",
+    .@"config.options.default" = "Predeterminado",
+    .@"config.options.scope" = "Ámbito",
+    .@"config.options.what" = "Qué hace",
+
+    .@"config.settings.option" =
+    \\La opción <code>.build = .{ .args = .{"-Dfoo"} }</code>
+    ,
+    .@"config.settings.json" = "JSON (cualquier cliente LSP)",
+    .@"config.settings.helix" =
+    \\<code>build.args = ["-Dfoo"]</code> en <code>[language-server.zig-analyzer.config]</code>
+    ,
+
+    .@"config.options.group1" = "<code>zig</code>: la instalación de Zig",
+    .@"config.options.group2" = "<code>build</code>: cómo se compilan los proyectos",
+    .@"config.options.group3" = "<code>imports</code>: organizar importaciones e importación automática",
+    .@"config.options.group4" = "<code>naming</code>, <code>unused</code>, <code>lint</code>: avisos opcionales",
+    .@"config.options.group5" = "Rendimiento y entorno",
+    .@"config.options.default.zig_path" = "del <code>PATH</code>",
+    .@"config.options.zig_path" = "El ejecutable <code>zig</code>, 0.17.0 o 0.17.1. Surte efecto tras reiniciar.",
+    .@"config.options.default.zig_lib_path" = "de <code>zig env</code>",
+    .@"config.options.zig_lib_path" = "Directorio lib que contiene <code>std/std.zig</code>.",
+    .@"config.options.zig_global_cache_path" = "Directorio de la caché global.",
+    .@"config.options.default.zig_builtin_path" = "objetivo nativo",
+    .@"config.options.zig_builtin_path" =
+    \\<code>@import("builtin")</code> de los archivos fuera de cualquier proyecto.
+    ,
+    .@"config.options.build_enable" = "Cargar los proyectos mediante el sistema de compilación; <code>false</code> usa el modo de archivo único en todas partes.",
+    .@"config.options.build_args" = "Argumentos adicionales para <code>zig build</code>, como <code>-Dtarget=...</code>.",
+    .@"config.options.build_sub_projects" = "Cargar los subproyectos que dependen de un proyecto cargado mediante <code>.path</code> (como los ejemplos de una biblioteca).",
+    .@"config.options.diagnostics_steps" = "Pasos de compilación para los diagnósticos del compilador; vacío significa <code>check</code> si existe y, si no, el paso predeterminado.",
+    .@"config.options.diagnostics_compiler" = "Ejecutar el compilador al guardar; <code>false</code> deja solo los diagnósticos en vivo (sintaxis y AstGen).",
+    .@"config.options.diagnostics_inactive_code" = "Marcar como inactivo el código que la configuración de compilación actual no compila.",
+    .@"config.options.diagnostics_debounce_ms" = "Milisegundos sin ediciones antes de ejecutar los diagnósticos en vivo.",
+    .@"config.options.types" = "Tipos de las variables locales sin tipo, de las capturas y de los campos en los inicializadores.",
+    .@"config.options.anonymous_containers" = "Mostrar también los tipos que tienen un contenedor anónimo.",
+    .@"config.options.parameters" = "Nombres de parámetros en los argumentos de las llamadas y en los argumentos de builtins como <code>@memcpy</code>.",
+    .@"config.options.exclude_single_argument" = "Sin nombres de parámetros en las llamadas de un solo argumento.",
+    .@"config.options.hide_redundant_param_names" = "Ocultar un nombre de parámetro que el argumento ya tiene.",
+    .@"config.options.max_length" = "Truncar las pistas de tipo más largas con <code>…</code>; <code>0</code> nunca trunca.",
+    .@"config.options.semantic_tokens_mode" = "<code>.partial</code> envía solo los tokens que necesitan resolución de nombres y deja el resto al resaltado del editor.",
+    .@"config.options.semantic_tokens_global_var" = "Marcar las <code>var</code> a nivel de contenedor con el modificador <code>global</code>.",
+    .@"config.options.hover_layout" = "Mostrar el tamaño, la alineación y los desplazamientos de los campos de los tipos.",
+    .@"config.options.hover_instances" = "En código genérico, <code>.full</code> muestra la declaración de cada instancia en lugar de cuántas hay.",
+    .@"config.options.hover_fqn" = "Mostrar también el nombre completamente calificado del compilador.",
+    .@"config.options.auto_import" = "Ofrecer declaraciones aún no importadas, añadiendo la importación.",
+    .@"config.options.max_auto_imports" = "Como máximo esta cantidad de candidatos además de los nombres en alcance; <code>0</code> nunca limita.",
+    .@"config.options.snippets" = "Snippets de sentencias y declaraciones, funciones completadas como llamadas y un marcador por argumento.",
+    .@"config.options.imports_derived" = "Dónde va <code>const Allocator = std.mem.Allocator;</code>: tras su importación, o con <code>.separate</code> en un último grupo.",
+    .@"config.options.imports_sort" = "Orden dentro de un grupo: por lo que se importa, o con <code>.name</code> por el nombre de la declaración.",
+    .@"config.options.naming_enable" = "Avisar de los nombres que no siguen la guía de estilo de Zig, con renombrados como corrección.",
+    .@"config.options.naming_ignore" = "Nombres y archivos que se omiten; <code>*</code> coincide con cualquier carácter.",
+    .@"config.options.default.naming_rules" = "todas <code>true</code>",
+    .@"config.options.unused_enable" = "Avisar de las declaraciones privadas que ningún código de su archivo usa.",
+    .@"config.options.lint_enable" = "Avisar del código que compila pero no tiene efecto o da un resultado constante.",
+    .@"config.options.sema_callsite_seeding" = "Inferir el cuerpo de las funciones genéricas con las instancias de sus puntos de llamada.",
+    .@"config.options.sema_wait_for_project" = "Hacer que las peticiones esperen a que carguen los proyectos, para que cada respuesta sea completa.",
+    .@"config.options.sema_max_intern_pool_mb" = "Descartar la información de tipos en caché por encima de este tamaño; <code>0</code> nunca descarta.",
+    .@"config.options.cache_capacity" = "Límites de memoria de las cachés; cambian memoria por tiempo y nunca alteran los resultados.",
+    .@"config.options.workspace_symbol_dependencies" = "Listar también los símbolos de las dependencias.",
+    .@"config.options.workspace_symbol_limit" = "Como máximo esta cantidad de símbolos por consulta; <code>0</code> nunca limita.",
+    .@"config.options.files_watcher" = "Quién detecta los cambios en el disco: <code>.auto</code>, <code>.client</code> o <code>.server</code>.",
+    .@"config.options.default.log_level" = "<code>.info</code>, stderr",
+    .@"config.options.log_level" = "Nivel de registro, y un archivo al que añadir los registros.",
+    .@"config.options.log_slow_request_ms" = "Registrar el desglose de consultas de las peticiones más lentas; <code>0</code> lo desactiva.",
+}

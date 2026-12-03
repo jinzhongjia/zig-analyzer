@@ -1,0 +1,276 @@
+// The ja translation of en.zon. See tools/website.zig.
+.{
+    .@"meta.og_image_alt" = "zig-analyzer：Zig の言語サーバー",
+
+    .@"ui.skip" = "本文へスキップ",
+    .@"ui.home" = "zig-analyzer ホーム",
+    .@"ui.primary" = "メイン",
+    .@"ui.language" = "言語",
+    .@"ui.github" = "GitHub リポジトリ",
+    .@"ui.theme" = "カラーテーマを切り替え",
+    .@"ui.copy" = "コピー",
+    .@"ui.copied" = "コピーしました",
+    .@"ui.copy_command" = "コマンドをコピー",
+    .@"ui.copy_code" = "コードをコピー",
+
+    .@"nav.features" = "機能",
+    .@"nav.install" = "インストール",
+    .@"nav.editors" = "エディター",
+    .@"nav.configuration" = "設定",
+    .@"nav.changelog" = "変更履歴",
+
+    .@"footer.license" = "MIT ライセンス",
+    .@"footer.affiliation" = "Zig Software Foundation とは関係ありません。",
+
+    .@"home.title" = "zig-analyzer：Zig の言語サーバー（LSP）",
+    .@"home.description" = "インクリメンタルなクエリエンジンで構築された Zig の言語サーバー（LSP）。Zig 自身による診断、comptime の評価、ビルドシステムとの統合、ナビゲーション、補完、リファクタリング。",
+    .@"home.og_title" = "zig-analyzer：Zig の言語サーバー",
+    .@"home.og_description" = "インクリメンタルなクエリエンジンで構築された Zig の言語サーバー。",
+    .@"home.ld_description" = "インクリメンタルなクエリエンジンで構築された Zig の言語サーバー（LSP）。",
+    .@"home.eyebrow" = "Zig 0.17 対応 · 最新リリース →",
+    .@"home.h1" =
+    \\<span class="accent">Zig</span> の<br>言語サーバー。
+    ,
+    .@"home.lead" = "インクリメンタルなクエリエンジンで構築。エラーは Zig 自身からのみ報告され、comptime は評価され、プロジェクトモデルは公式のビルドシステムから得られます。",
+    .@"home.get_started" = "はじめる",
+    .@"home.view_github" = "GitHub で見る",
+    .@"home.editor_label" = "zig-analyzer のインレイヒントとホバーを表示しているエディター",
+
+    .@"home.features.lead" = "正確さが第一：結果は正しく完全で、速度のために切り詰めたり近似したりしません。",
+    .@"home.features.diagnostics.title" = "Zig による診断",
+    .@"home.features.diagnostics.text" = "エラーは Zig 自身からのみ：入力中はプロセス内の AstGen、保存時は <code>zig build</code>。無効なコードを任意でマークできます。",
+    .@"home.features.comptime.title" = "comptime の評価",
+    .@"home.features.comptime.text" = "ジェネリクスと型コンストラクターを評価し、ジェネリック関数の本体は呼び出し元のインスタンスで解析します。",
+    .@"home.features.build.title" = "ビルドシステムとの統合",
+    .@"home.features.build.text" = "プロジェクトモデルは公式のビルドシステムプロトコルから得られます。<code>build.zig</code> のないファイルは単一ファイルモードになります。",
+    .@"home.features.navigation.title" = "ナビゲーション",
+    .@"home.features.navigation.text" = "定義・宣言・型定義へのジャンプ、参照の検索、ドキュメントハイライト、ドキュメントシンボルとワークスペースシンボル。",
+    .@"home.features.editing.title" = "編集",
+    .@"home.features.editing.text" = "自動インポートとスニペット付きの補完、ホバー、シグネチャヘルプ、インレイヒント、セマンティックトークン。",
+    .@"home.features.refactoring.title" = "リファクタリング",
+    .@"home.features.refactoring.text" = "名前の変更に加え、未使用の名前、<code>var</code> から <code>const</code> への変更、不足している switch の分岐と構造体フィールド、インポートの整理のためのコードアクション。",
+    .@"home.features.formatting.title" = "フォーマット",
+    .@"home.features.formatting.text" = "<code>zig fmt</code> と同一の結果で、<code>.zig</code> と <code>.zon</code> に対応し、変更された範囲ごとに 1 つの編集を返します。",
+    .@"home.features.zon.title" = "ZON ファイル",
+    .@"home.features.zon.text" = "すべての <code>.zon</code> でハイライト、フォーマット、診断。型付きインポートと <code>build.zig.zon</code> では補完、ジャンプ、インレイヒントも。",
+    .@"home.features.hints.title" = "オプトインのヒント",
+    .@"home.features.hints.text" = "Zig スタイルガイドに基づく命名チェックと安全なリネーム修正、未使用のプライベート宣言。コメントで行または範囲ごとに抑制できます。",
+
+    .@"home.install.lead" = "どのパッケージも最新リリースの <code>ReleaseSafe</code> ビルドをデバッグ情報付きでインストールします。",
+    .@"home.install.tabs" = "インストール方法",
+    .@"home.install.archive" = "アーカイブ",
+    .@"home.install.source" = "ソース",
+    .@"home.install.brew" =
+    \\macOS と Linux、<a href="https://brew.sh">Homebrew</a> で：
+    ,
+    .@"home.install.aur" =
+    \\x86_64 と aarch64、<a href="https://aur.archlinux.org/packages/zig-analyzer-bin">AUR</a> から yay などのヘルパーで。<a href="https://aur.archlinux.org/packages/zig-analyzer">zig-analyzer</a> はリリースをソースからビルドします：
+    ,
+    .@"home.install.scoop" =
+    \\x86_64 と aarch64、<a href="https://scoop.sh">Scoop</a> で：
+    ,
+    .@"home.install.release" =
+    \\各<a href="https://github.com/jinzhongjia/zig-analyzer/releases">リリース</a>には Linux、macOS、Windows の x86_64 と aarch64 向けアーカイブがあり、minisign で署名され、ビルド来歴の証明が付いています。<code>zig-analyzer</code> を <code>PATH</code> に置き、デバッグ情報ファイルをその隣に置いてください。
+    ,
+    .@"home.install.from_source" = "Zig <strong>0.17.0</strong> または <strong>0.17.1</strong> が必要です：",
+
+    .@"home.editors.lead" = "プラグインはサーバーをインストールし、その署名を検証できます。",
+    .@"home.editors.setup" = "プラグインを設定し、サーバーを構成する →",
+    .@"home.editors.vscode" = "Marketplace と Open VSX の拡張機能。",
+    .@"home.editors.zed" = "拡張機能。Zig 拡張機能と併用します。",
+    .@"home.editors.nvim" = "プラグイン <code>zig-analyzer.nvim</code>、または組み込みクライアントのみ。",
+    .@"home.editors.vim" = "プラグイン <code>zig-analyzer.vim</code>。yegappan/lsp または vim-lsp 用。",
+    .@"home.editors.emacs" = "パッケージ <code>zig-analyzer.el</code>。組み込みの Eglot 用。",
+    .@"home.editors.other.title" = "その他のエディター",
+    .@"home.editors.other.text" = "Helix、Sublime Text、Kate、JetBrains IDE、coc.nvim、その他あらゆる LSP クライアント。",
+
+    .@"config.title" = "エディタープラグインと設定 · zig-analyzer",
+    .@"config.description" = "zig-analyzer のエディタープラグインの導入方法、エディターからのサーバー設定、zig-analyzer.zon によるプロジェクト設定の共有方法。",
+    .@"config.og_title" = "zig-analyzer：エディタープラグインと設定",
+    .@"config.og_description" = "エディタープラグインを導入し、zig-analyzer をエディターごと、または zig-analyzer.zon でプロジェクトごとに設定します。",
+    .@"config.toc" = "このページの内容",
+    .@"config.tabs" = "エディター",
+    .@"config.lead" = "エディターのプラグインを導入してからサーバーを設定します。自分用にはエディターで、プロジェクトの全員向けには <code>zig-analyzer.zon</code> で設定します。",
+    .@"config.h1" = "エディタープラグインと設定",
+
+    .@"config.plugins.title" = "プラグイン",
+
+    .@"config.settings.title" = "エディターの設定",
+
+    .@"config.options.title" = "すべてのオプション",
+
+    .@"config.troubleshooting.title" = "トラブルシューティング",
+
+    .@"config.other.tab" = "その他のエディター",
+
+    .@"config.plugins.p1" = "どのプラグインも <code>.zig</code> と <code>.zon</code> ファイルに対してサーバーを起動し、<code>PATH</code>（または <code>zig.path</code> 設定）に Zig 0.17.0 または 0.17.1 が必要です。VS Code、Neovim、Vim、Emacs のプラグインは、インストールコマンドを実行したときだけサーバーのリリースをインストールします。Zed は自動でダウンロードします。いずれも先にリリースの minisign 署名と SHA-256 を検証します。",
+
+    .@"config.h.install" = "インストール",
+    .@"config.h.server" = "サーバー",
+    .@"config.h.settings" = "設定",
+    .@"config.h.commands" = "コマンド",
+
+    .@"config.vscode.p1" =
+    \\拡張機能ビューで <code>zig-analyzer</code> を検索します。入手先は <a href="https://marketplace.visualstudio.com/items?itemName=jinzhongjia.zig-analyzer">Visual Studio Marketplace</a> または <a href="https://open-vsx.org/extension/jinzhongjia/zig-analyzer">Open VSX</a>（VSCodium、Cursor）です。その後、コマンドパレットから <strong>zig-analyzer: Install Server</strong> を実行します。
+    ,
+    .@"config.vscode.p2" = "拡張機能は、<code>zig-analyzer.server.path</code> が設定されていればそれを、なければ <strong>Install Server</strong> でインストールしたリリースを、それもなければ <code>PATH</code> の <code>zig-analyzer</code> を実行します。1 日 1 回新しいリリースを確認し、インストールを提案します（<code>zig-analyzer.server.checkUpdates</code> で無効化できます）。",
+    .@"config.vscode.p3" = "サーバーのオプションは <code>zig-analyzer.</code> 以下の VS Code 設定で、オプションごとに 1 つあります。設定した項目だけがサーバーに送られます。",
+    .@"config.vscode.p4" = "拡張機能自体の設定：<code>zig-analyzer.server.path</code>、<code>server.extraEnv</code>、<code>server.checkUpdates</code>、<code>trace.server</code>（LSP メッセージを出力チャネルに記録）、<code>debug.adapter</code>。",
+    .@"config.vscode.p5" = "ステータスバーの <code>zig-analyzer</code> をクリックするか、コマンドパレットを使います：<strong>Restart Server</strong>、<strong>Install Server</strong>、<strong>Reload Workspace</strong>（<code>build.zig</code> を再実行）、<strong>Run</strong>、<strong>Debug</strong>、そして <strong>Show Server Status</strong>、<strong>File Status</strong>、<strong>Syntax Tree</strong>、<strong>Module Graph</strong>、<strong>Packages</strong>。開いているファイルのテストはテストビューに表示されます。",
+    .@"config.vscode.p6" =
+    \\Zig 拡張機能（<code>ziglang.vscode-zig</code>）は不要です。両方を有効にすると ZLS も動作し、両方が Zig ファイルをフォーマットします。Zig 拡張機能を無効にしてください。<a href="https://github.com/jinzhongjia/zig-analyzer/tree/main/editors/vscode">拡張機能の README →</a>
+    ,
+
+    .@"config.zed.p1" = "Zed の拡張機能ページ（<code>zed: extensions</code>）から <strong>Zig</strong> 拡張機能（文法、ハイライト、ファイルタイプ）と <strong>zig-analyzer</strong> 拡張機能の両方をインストールします。",
+    .@"config.zed.p2" =
+    \\拡張機能は、<code>lsp.zig-analyzer.binary.path</code> が設定されていればそれを、なければ <code>PATH</code> の <code>zig-analyzer</code> を、それもなければダウンロードして検証したリリースを起動します。<code>download</code> 設定でリリースを選ぶか（<code>{ "version": "v0.5.0", "optimize": "ReleaseFast" }</code>）、<code>false</code> でダウンロードを無効にします。確認なしでサーバーを更新するのは Zed の統合だけです。避けるにはバージョンを固定してください。
+    ,
+    .@"config.zed.p3" =
+    \\zig-analyzer を先頭に置き、ZLS を無効にします。サーバーのオプションは <code>lsp.zig-analyzer.settings</code> に書きます。<code>"semantic_tokens": "combined"</code> は Zed のハイライトを残したままサーバーのトークンを加えるもので、サーバーの <code>semantic_tokens.mode = .partial</code> と組み合わせます。
+    ,
+    .@"config.zed.p4" =
+    \\設定は起動時と変更のたびに送られます。<code>editor: restart language server</code> でサーバーを再起動します。<a href="https://github.com/jinzhongjia/zig-analyzer/tree/main/editors/zed">拡張機能の README →</a>
+    ,
+
+    .@"config.nvim.p1" = "Neovim 0.12+。組み込みの <code>vim.pack</code> で：",
+    .@"config.nvim.p2" = "または lazy.nvim で。<code>opts</code> は <code>setup()</code> に渡されます：",
+    .@"config.nvim.p3" = "<code>:ZigAnalyzer install</code> は最新リリースをインストールし（<code>:ZigAnalyzer install v0.5.0 ReleaseFast</code> で指定）、実行中のサーバーを再起動します。<code>curl</code> と <code>tar</code> が必要です。プラグインは、<code>setup()</code> の <code>cmd</code> が設定されていればそれを、なければインストール済みのリリースを、それもなければ <code>PATH</code> の <code>zig-analyzer</code> を実行します。新しいリリースはセッションごとに 1 回通知されます（<code>check_updates = false</code> で無効化）。",
+    .@"config.nvim.p4" = "<code>setup()</code> は <code>vim.lsp.Config</code> の任意のフィールドを受け取ります。サーバーのオプションは Lua テーブルとして <code>settings</code> に書きます：",
+    .@"config.nvim.p5" =
+    \\<code>:ZigAnalyzer status</code>、<code>fileStatus</code>、<code>syntaxTree</code>、<code>moduleGraph</code>、<code>reloadWorkspace</code>、<code>restart</code>、<code>install</code>、<code>checkUpdates</code>。<code>:help zig-analyzer</code> と <code>:checkhealth zig-analyzer</code> も参照してください。<a href="https://github.com/jinzhongjia/zig-analyzer.nvim">プラグインのリポジトリ →</a>
+    ,
+
+    .@"config.vim.p1" =
+    \\プラグインを <a href="https://github.com/yegappan/lsp">yegappan/lsp</a>（Vim 9）または <a href="https://github.com/prabirshrestha/vim-lsp">vim-lsp</a> と一緒にインストールします。読み込まれている方にサーバーを登録します。vim-plug の場合：
+    ,
+    .@"config.vim.p2" = "<code>:ZigAnalyzer install</code> は最新リリースをインストールし（<code>:ZigAnalyzer install v0.5.0 ReleaseFast</code> で指定）、実行中のサーバーを再起動します。<code>curl</code>、<code>tar</code>、<code>sha256sum</code> または <code>shasum</code> が必要で、<code>minisign</code> があれば署名も検証します。プラグインは、<code>g:zig_analyzer_cmd</code> が設定されていればそれを、なければインストール済みのリリースを、それもなければ <code>PATH</code> の <code>zig-analyzer</code> を実行します。<code>g:zig_analyzer_check_updates = 0</code> で更新確認を無効にします。",
+    .@"config.vim.p3" =
+    \\設定と <code>:ZigAnalyzer</code> のサブコマンドは <code>:help zig_analyzer</code> を参照してください。<a href="https://github.com/jinzhongjia/zig-analyzer.vim">プラグインのリポジトリ →</a>
+    ,
+
+    .@"config.emacs.p1" =
+    \\Emacs 29.1+ と <a href="https://melpa.org/#/zig-mode"><code>zig-mode</code></a> または <a href="https://melpa.org/#/zig-ts-mode"><code>zig-ts-mode</code></a>。パッケージは組み込みの Eglot にサーバーを登録し、Zig バッファーで起動します：
+    ,
+    .@"config.emacs.p2" = "<strong>M-x zig-analyzer-install-server</strong> はリリースをインストールします（<code>minisign</code>、<code>curl</code>、<code>tar</code> が必要）。パッケージは、<code>zig-analyzer-executable</code> が設定されていればそれを、なければインストール済みのリリースを、それもなければ <code>PATH</code> の <code>zig-analyzer</code> を使います。",
+    .@"config.emacs.p3" = "<code>zig-analyzer-settings</code> は plist です。配列はベクター、false は <code>:json-false</code> で表します。<code>zig-analyzer-mode</code> の前に設定するか、変更後に <code>M-x zig-analyzer-restart</code> を実行してください。",
+    .@"config.emacs.p4" =
+    \\<code>M-x zig-analyzer-status</code>、<code>zig-analyzer-file-status</code>、<code>zig-analyzer-syntax-tree</code>、<code>zig-analyzer-module-graph</code>、<code>zig-analyzer-reload-workspace</code>、<code>zig-analyzer-restart</code>、<code>zig-analyzer-show-log</code>。<a href="https://github.com/jinzhongjia/zig-analyzer.el">パッケージのリポジトリ →</a>
+    ,
+
+    .@"config.other.p1" = "どの LSP クライアントもプラグインなしで使えます。<code>zig-analyzer</code> を引数なしで stdio 経由で起動し、<code>.zig</code> と <code>.zon</code> ファイルに関連付け、<code>build.zig</code> または <code>.git</code> を含む最も近いディレクトリをルートにし、サーバーが 1 つだけ動くよう ZLS を無効にします。設定は <code>initializationOptions</code>、または <code>workspace/configuration</code> の <code>zig-analyzer</code> セクションに書きます。Helix の例：",
+    .@"config.other.p2" =
+    \\Helix、Sublime Text、Kate、JetBrains IDE（LSP4IJ）、coc.nvim、素の Neovim や Eglot の設定方法は <a href="https://github.com/jinzhongjia/zig-analyzer/blob/main/docs/editors.md">docs/editors.md →</a> にあります。
+    ,
+
+    .@"config.h.from_the_reference_file_to_your_editor" = "リファレンスファイルからエディターへ",
+    .@"config.h.how_the_server_receives_them" = "サーバーが設定を受け取る方法",
+
+    .@"config.settings.p1" =
+    \\サーバーは 2 か所から設定を読みます。自分用のエディターと、全員用のプロジェクトの <code>zig-analyzer.zon</code> です。どちらも <a href="https://github.com/jinzhongjia/zig-analyzer/blob/main/zig-analyzer.default.zon"><code>zig-analyzer.default.zon</code></a> と同じ構造で、このリファレンスファイルにはすべてのオプションとその既定値、働きが載っています。
+    ,
+    .@"config.settings.p2" =
+    \\リファレンスは ZON で書かれています。エディターは同じ構造を JSON で送ります。入れ子の構造体はオブジェクトに、リストは配列に、<code>.partial</code> のような列挙リテラルは文字列 <code>"partial"</code> になります。省略したオプションは既定値のままです。
+    ,
+    .@"config.settings.li1" =
+    \\起動時は <code>initializationOptions</code> で、その後は <code>workspace/configuration</code> と <code>workspace/didChangeConfiguration</code> の <code>zig-analyzer</code> セクションで受け取ります。どちらも外側を <code>"zig-analyzer"</code> で包んだ形も受け付けます。
+    ,
+    .@"config.settings.li2" = "後から届いた設定は現在の設定を置き換えます。ビルドが使う設定（<code>build.args</code> など）を変えるとプロジェクトが再起動します。<code>zig.path</code> はサーバーの再起動後に反映されます。",
+    .@"config.settings.li3" = "不明なオプションや型の違う値は警告として報告されます。そのオプションは既定値のままで、他のオプションは引き続き適用されます。",
+
+    .@"config.h.create_it" = "作成する",
+    .@"config.h.how_it_is_used" = "使われ方",
+
+    .@"config.project.p1" = "プロジェクトは設定をコミットできるので、どのエディターを使っていても全員が同じビルド引数、診断、チェックを得られます。",
+    .@"config.project.li1" =
+    \\リポジトリから <a href="https://github.com/jinzhongjia/zig-analyzer/blob/main/zig-analyzer.default.zon"><code>zig-analyzer.default.zon</code></a> をコピーするか、空のファイルから始めます。
+    ,
+    .@"config.project.li2" = "プロジェクトのルート（<code>build.zig</code> のあるディレクトリ）に <code>zig-analyzer.zon</code> として保存します。入れ子のプロジェクト（独自の <code>build.zig</code> を持つ example など）は自身のファイルを読みます。",
+    .@"config.project.li3" = "プロジェクトに必要なオプションだけを残してコミットします。",
+    .@"config.project.li4" = "<strong><code>zig-analyzer.default.zon</code> はリファレンスで、設定ファイルではありません。</strong>サーバーがディスクから読むことはなく、<code>zig-analyzer.zon</code> での補完とホバーのために同じ内容をバイナリに内蔵しています。効果があるのはプロジェクトのルートにある <code>zig-analyzer.zon</code> という名前のファイルだけです。",
+    .@"config.project.li5" = "<strong>ファイルが優先されます。</strong><code>zig-analyzer.zon</code> に書いたオプションは、各メンバーのエディターの同じオプションより優先されます。書かれていないオプションはエディターから取られます。そのためリファレンスファイル全体をコピーするとすべてのプロジェクトオプションが既定値に固定されます。変更するものだけを残すのはこのためです。",
+    .@"config.project.li6" = "<strong>プロジェクトオプションのみ。</strong>リファレンスファイルでフィールドとして書かれているオプションを設定できます：<code>build.args</code>、<code>diagnostics.steps</code>、<code>diagnostics.compiler</code>、<code>imports</code>、<code>naming</code>、<code>unused</code>、<code>lint</code>。<em>editor only</em> と書かれたコメント内のもの（<code>zig</code>、<code>inlay_hints</code>、<code>hover</code>、<code>log</code> など）は個人用で、ここに書くと報告されて無視されますが、ファイルの残りは適用されます。",
+    .@"config.project.li7" = "<strong>パスはプロジェクトのルートからの相対パスです。</strong><code>naming.exclude</code> のパターンは <code>zig-analyzer.zon</code> のディレクトリからの <code>/</code> 区切りのパスです（エディター設定ではワークスペースのルートから）。",
+    .@"config.project.li8" = "<strong>変更は保存時に反映されます。</strong>ファイルを保存するか、ディスク上で変更されると（<code>git pull</code> など）、新しい設定でプロジェクトが再起動します。新しいビルドが終わるまで古い結果が残ります。",
+    .@"config.project.li9" = "<strong>エラーがあるとファイル全体が無視されます。</strong>構文エラー、型の誤り、不明なオプションはその位置に表示され、警告としても報告されます。修正されるまでファイル全体が無視されるので、タイプミスで設定が半分だけ適用されることはありません。",
+    .@"config.project.li10" = "<strong>エディターが手助けします。</strong><code>zig-analyzer.zon</code> では、補完が設定できるオプションと列挙値を提示し、ホバーがリファレンスファイルにある各オプションの説明を表示します。",
+
+    .@"config.options.p1" =
+    \\<code>zig-analyzer.default.zon</code> の要約です。完全な説明と例はこのファイルにあります。<span class="scope project">project</span> のオプションはエディターと <code>zig-analyzer.zon</code> で、<span class="scope">editor</span> のオプションはエディターでのみ設定できます。
+    ,
+
+    .@"config.trouble.li1" = "<strong>設定が反映されない。</strong>プロジェクトの <code>zig-analyzer.zon</code> がそれを設定していないか確認してください。ファイルはエディターより優先されます。エラーがあるとファイル全体が無視されるので、ファイルにエラーがないかも確認してください。",
+    .@"config.trouble.li2" = "<strong>コンパイラーの診断が出ない。</strong><code>zig version</code> を実行してください。プロジェクトには 0.17.0 または 0.17.1 が必要です。コンパイルステップとテストに依存する <code>check</code> ステップを <code>build.zig</code> に追加するか、<code>diagnostics.steps</code> を設定してください。",
+    .@"config.trouble.li3" = "<strong>サーバーが 2 つ動いている。</strong>ZLS と zig-analyzer はどちらも診断とフォーマットを行います。エディターまたは別の Zig 拡張機能で ZLS を無効にしてください。",
+    .@"config.trouble.li4" = "<strong>その他の問題。</strong><code>log.level</code> を <code>.debug</code> に、<code>log.file</code> をパスに設定し、プラグインのステータスコマンドでサーバーがプロジェクトとファイルについて把握している内容を確認してください。",
+
+    .@"config.scope.editor" = "editor",
+    .@"config.scope.project" = "project",
+
+    .@"config.settings.where" = "場所",
+
+    .@"config.options.option" = "オプション",
+    .@"config.options.default" = "既定値",
+    .@"config.options.scope" = "範囲",
+    .@"config.options.what" = "内容",
+
+    .@"config.settings.option" =
+    \\オプション <code>.build = .{ .args = .{"-Dfoo"} }</code>
+    ,
+    .@"config.settings.json" = "JSON（任意の LSP クライアント）",
+    .@"config.settings.helix" =
+    \\<code>[language-server.zig-analyzer.config]</code> 内の <code>build.args = ["-Dfoo"]</code>
+    ,
+
+    .@"config.options.group1" = "<code>zig</code>：Zig のインストール",
+    .@"config.options.group2" = "<code>build</code>：プロジェクトのビルド方法",
+    .@"config.options.group3" = "<code>imports</code>：インポートの整理と自動インポート",
+    .@"config.options.group4" = "<code>naming</code>、<code>unused</code>、<code>lint</code>：オプトインのヒント",
+    .@"config.options.group5" = "パフォーマンスと環境",
+    .@"config.options.default.zig_path" = "<code>PATH</code> から",
+    .@"config.options.zig_path" = "<code>zig</code> 実行ファイル。0.17.0 または 0.17.1。再起動後に反映されます。",
+    .@"config.options.default.zig_lib_path" = "<code>zig env</code> から",
+    .@"config.options.zig_lib_path" = "<code>std/std.zig</code> を含む lib ディレクトリ。",
+    .@"config.options.zig_global_cache_path" = "グローバルキャッシュのディレクトリ。",
+    .@"config.options.default.zig_builtin_path" = "ネイティブターゲット",
+    .@"config.options.zig_builtin_path" =
+    \\どのプロジェクトにも属さないファイルの <code>@import("builtin")</code>。
+    ,
+    .@"config.options.build_enable" = "ビルドシステムでプロジェクトを読み込みます。<code>false</code> ではどこでも単一ファイルモードになります。",
+    .@"config.options.build_args" = "<code>zig build</code> への追加引数。例：<code>-Dtarget=...</code>。",
+    .@"config.options.build_sub_projects" = "読み込んだプロジェクトに <code>.path</code> で依存するサブプロジェクト（ライブラリの example など）も読み込みます。",
+    .@"config.options.diagnostics_steps" = "コンパイラー診断に使うビルドステップ。空なら <code>check</code> があればそれを、なければ既定のステップを使います。",
+    .@"config.options.diagnostics_compiler" = "保存時にコンパイラーを実行します。<code>false</code> ではライブ診断（構文と AstGen）だけになります。",
+    .@"config.options.diagnostics_inactive_code" = "現在のビルド構成でコンパイルされないコードを無効としてマークします。",
+    .@"config.options.diagnostics_debounce_ms" = "編集が止まってからライブ診断を実行するまでのミリ秒数。",
+    .@"config.options.types" = "型注釈のないローカル変数、キャプチャ、初期化子内のフィールドの型。",
+    .@"config.options.anonymous_containers" = "匿名コンテナーを持つ型も表示します。",
+    .@"config.options.parameters" = "呼び出しの引数、および <code>@memcpy</code> などの組み込み関数の引数に付く引数名。",
+    .@"config.options.exclude_single_argument" = "引数が 1 つの呼び出しには引数名を表示しません。",
+    .@"config.options.hide_redundant_param_names" = "引数がすでにその名前を持つ場合は引数名を隠します。",
+    .@"config.options.max_length" = "長い型ヒントを <code>…</code> で切り詰めます。<code>0</code> なら切り詰めません。",
+    .@"config.options.semantic_tokens_mode" = "<code>.partial</code> は名前解決が必要なトークンだけを送り、残りはエディターのハイライトに任せます。",
+    .@"config.options.semantic_tokens_global_var" = "コンテナーレベルの <code>var</code> に <code>global</code> 修飾子を付けます。",
+    .@"config.options.hover_layout" = "型のサイズ、アラインメント、フィールドのオフセットを表示します。",
+    .@"config.options.hover_instances" = "ジェネリックなコードで、<code>.full</code> はインスタンスの数ではなく各インスタンスの宣言を表示します。",
+    .@"config.options.hover_fqn" = "コンパイラーの完全修飾名も表示します。",
+    .@"config.options.auto_import" = "まだインポートしていない宣言を提示し、インポートを追加します。",
+    .@"config.options.max_auto_imports" = "スコープ内の名前以外の候補の最大数。<code>0</code> なら無制限です。",
+    .@"config.options.snippets" = "文と宣言のスニペット、関数の呼び出し形式での補完、引数ごとのプレースホルダー。",
+    .@"config.options.imports_derived" = "<code>const Allocator = std.mem.Allocator;</code> の置き場所：そのインポートの後、または <code>.separate</code> で最後のグループ。",
+    .@"config.options.imports_sort" = "グループ内の順序：インポート対象順、または <code>.name</code> で宣言名順。",
+    .@"config.options.naming_enable" = "Zig スタイルガイドに従っていない名前をヒントとして示し、リネーム修正を提供します。",
+    .@"config.options.naming_ignore" = "スキップする名前とファイル。<code>*</code> は任意の文字列に一致します。",
+    .@"config.options.default.naming_rules" = "すべて <code>true</code>",
+    .@"config.options.unused_enable" = "同じファイル内のどのコードも使っていないプライベート宣言をヒントとして示します。",
+    .@"config.options.lint_enable" = "コンパイルは通るが効果がない、または結果が定数になるコードをヒントとして示します。",
+    .@"config.options.sema_callsite_seeding" = "ジェネリック関数の本体を呼び出し元のインスタンスで推論します。",
+    .@"config.options.sema_wait_for_project" = "プロジェクトの読み込みをリクエストに待たせ、すべての応答を完全にします。",
+    .@"config.options.sema_max_intern_pool_mb" = "キャッシュした型情報がこのサイズを超えたら破棄します。<code>0</code> なら破棄しません。",
+    .@"config.options.cache_capacity" = "キャッシュのメモリ上限。メモリと時間を交換するもので、結果は変わりません。",
+    .@"config.options.workspace_symbol_dependencies" = "依存関係のシンボルも一覧に含めます。",
+    .@"config.options.workspace_symbol_limit" = "1 回のクエリで返すシンボルの最大数。<code>0</code> なら無制限です。",
+    .@"config.options.files_watcher" = "ディスク上の変更を検出する側：<code>.auto</code>、<code>.client</code>、<code>.server</code>。",
+    .@"config.options.default.log_level" = "<code>.info</code>、stderr",
+    .@"config.options.log_level" = "ログレベルと、ログを追記するファイル。",
+    .@"config.options.log_slow_request_ms" = "これより遅いリクエストについてクエリの内訳を記録します。<code>0</code> で無効になります。",
+}

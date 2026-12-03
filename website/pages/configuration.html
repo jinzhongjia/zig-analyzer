@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="{{=lang}}" data-copied="{{ui.copied|attr}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{config.title|attr}}</title>
+  <meta name="description" content="{{config.description|attr}}">
+  <link rel="canonical" href="{{=url}}">
+  {{=alternates}}
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <meta property="og:title" content="{{config.og_title|attr}}">
+  <meta property="og:description" content="{{config.og_description|attr}}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{=url}}">
+  <meta property="og:image" content="https://zig-analyzer.dev/assets/og-light.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="{{meta.og_image_alt|attr}}">
+  <meta property="og:site_name" content="zig-analyzer">
+  <meta property="og:locale" content="{{=locale}}">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="icon" type="image/png" href="/assets/favicon.png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="/style.css">
+  <!-- Applies the stored theme before the first paint, so a dark page never flashes light. -->
+  <script>
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem("theme"); } catch (e) {}
+      if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">{{ui.skip}}</a>
+
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="{{=root}}" aria-label="{{ui.home|attr}}">
+        <img src="/assets/logo.svg" alt="" width="30" height="24">
+        <span>zig-analyzer</span>
+      </a>
+      <nav class="nav-links" aria-label="{{ui.primary|attr}}">
+        <a href="{{=root}}#features">{{nav.features}}</a>
+        <a href="{{=root}}#install">{{nav.install}}</a>
+        <a href="{{=root}}#editors">{{nav.editors}}</a>
+        <a href="{{=root}}configuration" aria-current="page">{{nav.configuration}}</a>
+        <a href="https://github.com/jinzhongjia/zig-analyzer/blob/main/CHANGELOG.md">{{nav.changelog}}</a>
+      </nav>
+      <div class="nav-actions">
+        <details class="lang-menu">
+          <summary class="icon-btn" aria-label="{{ui.language|attr}}" title="{{ui.language|attr}}">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></g></svg>
+          </summary>
+          <ul>
+            {{=languages}}
+          </ul>
+        </details>
+        <a class="icon-btn" href="https://github.com/jinzhongjia/zig-analyzer" aria-label="{{ui.github|attr}}">
+          <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        </a>
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="{{ui.theme|attr}}">
+          <svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          <svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-head">
+      <div class="wrap">
+        <h1>{{config.h1}}</h1>
+        <p class="lead">{{config.lead}}</p>
+        <nav class="toc" aria-label="{{config.toc|attr}}">
+          <a href="#plugins">{{config.plugins.title}}</a>
+          <a href="#settings">{{config.settings.title}}</a>
+          <a href="#project-file">zig-analyzer.zon</a>
+          <a href="#options">{{config.options.title}}</a>
+          <a href="#troubleshooting">{{config.troubleshooting.title}}</a>
+        </nav>
+      </div>
+    </section>
+
+    <section id="plugins" class="section">
+      <div class="wrap prose">
+        <h2 class="section-title"><span class="hash">//</span> {{config.plugins.title}}</h2>
+        <p class="section-lead">{{config.plugins.p1}}</p>
+
+        <div class="tabs" role="tablist" aria-label="{{config.tabs|attr}}">
+          <button role="tab" aria-selected="true" aria-controls="tab-vscode" id="t-vscode">VS Code</button>
+          <button role="tab" aria-selected="false" aria-controls="tab-zed" id="t-zed" tabindex="-1">Zed</button>
+          <button role="tab" aria-selected="false" aria-controls="tab-nvim" id="t-nvim" tabindex="-1">Neovim</button>
+          <button role="tab" aria-selected="false" aria-controls="tab-vim" id="t-vim" tabindex="-1">Vim</button>
+          <button role="tab" aria-selected="false" aria-controls="tab-emacs" id="t-emacs" tabindex="-1">Emacs</button>
+          <button role="tab" aria-selected="false" aria-controls="tab-other" id="t-other" tabindex="-1">{{config.other.tab}}</button>
+        </div>
+
+        <div class="panel" role="tabpanel" id="tab-vscode" aria-labelledby="t-vscode">
+          <h3>{{config.h.install}}</h3>
+          <p>{{config.vscode.p1}}</p>
+          <h3>{{config.h.server}}</h3>
+          <p>{{config.vscode.p2}}</p>
+          <h3>{{config.h.settings}}</h3>
+          <p>{{config.vscode.p3}}</p>
+          <div class="block" data-copy><pre><code data-lang="json">// settings.json
+{
+  "zig-analyzer.zig.path": "/usr/local/bin/zig",
+  "zig-analyzer.build.args": ["-Dtarget=aarch64-linux"],
+  "zig-analyzer.inlay_hints.parameters": false,
+  "zig-analyzer.lint.enable": true,
+  "zig-analyzer.lint.rules": { "dead_errdefer": false }
+}</code></pre><button class="copy" type="button" aria-label="{{ui.copy_code|attr}}">{{ui.copy}}</button></div>
+          <p>{{config.vscode.p4}}</p>
+          <h3>{{config.h.commands}}</h3>
+          <p>{{config.vscode.p5}}</p>
+          <p>{{config.vscode.p6}}</p>
+        </div>
+
+        <div class="panel" role="tabpanel" id="tab-zed" aria-labelledby="t-zed" hidden>
+          <h3>{{config.h.install}}</h3>
+          <p>{{config.zed.p1}}</p>
+          <h3>{{config.h.server}}</h3>
+          <p>{{config.zed.p2}}</p>
+          <h3>{{config.h.settings}}</h3>
+          <p>{{config.zed.p3}}</p>
+          <div class="block" data-copy><pre><code data-lang="json">// settings.json
+{
+  "languages": {
+    "Zig": {
+      "language_servers": ["zig-analyzer", "!zls", "..."],
+      "semantic_tokens": "combined"
+    }
+  },
+  "lsp": {
+    "zig-analyzer": {
+      "settings": {
+        "build": { "args": ["-Dtarget=aarch64-linux"] },
+        "semantic_tokens": { "mode": "partial" },
+        "inlay_hints": { "parameters": false }
+      }
+    }
+  }
+}</code></pre><button class="copy" type="button" aria-label="{{ui.copy_code|attr}}">{{ui.copy}}</button></div>
+          <p>{{config.zed.p4}}</p>
+        </div>
+
+        <div class="panel" role="tabpanel" id="tab-nvim" aria-labelledby="t-nvim" hidden>
+          <h3>{{config.h.install}}</h3>
+          <p>{{config.nvim.p1}}</p>
+          <div class="block" data-copy><pre><code data-lang="lua">vim.pack.add({ 'https://github.com/jinzhongjia/zig-analyzer.nvim' })
+require('zig-analyzer').setup()</code></pre><button class="copy" type="button" aria-label="{{ui.copy_code|attr}}">{{ui.copy}}</button></div>
+          <p>{{config.nvim.p2}}</p>
+          <div class="block" data-copy><pre><code data-lang="lua">{
+  'jinzhongjia/zig-analyzer.nvim',
+  ft = 'zig',
+  opts = {},
+}</code></pre><button class="copy" type="button" aria-label="{{ui.copy_code|attr}}">{{ui.copy}}</button></div>
+          <h3>{{config.h.server}}</h3>
+          <p>{{config.nvim.p3}}</p>
+          <h3>{{config.h.settings}}</h3>
+          <p>{{config.nvim.p4}}</p>
+          <div class="block" data-copy><pre><code data-lang="lua">require('zig-analyzer').setup({
+  -- cmd = { '/path/to/zig-analyzer' },
+  settings = {
+    build = { args = { '-Dtarget=aarch64-linux' } },
+    inlay_hints = { parameters = false },
+    semantic_tokens = { mode = 'partial' },
+  },
+})</code></pre><button class="copy" type="button" aria-label="{{ui.copy_code|attr}}">{{ui.copy}}</button></div>
+          <h3>{{config.h.commands}}</h3>
+          <p>{{config.nvim.p5}}</p>
+        </div>
+
+        <div class="panel" role="tabpanel" id="tab-vim" aria-labelledby="t-vim" hidden>
+          <h3>{{config.h.install}}</h3>
+          <p>{{config.vim.p1}}</p>
+          <div class="block" data-copy><pre><code data-lang="vim">call plug#begin()
+Plug 'yegappan/lsp'
+Plug 'jinzhongjia/zig-analyzer.vim'
+call plug#end()</code></pre><button class="copy" type="button" aria-label="{{ui.copy_code|attr}}">{{ui.copy}}</button></div>
+          <h3>{{config.h.server}}</h3>
+          <p>{{config.vim.p2}}</p>
+          <h3>{{config.h.settings}}</h3>
+          <div class="block" data-copy><pre><code data-lang="vim">let g:zig_analyzer_settings = {
+      \ 'build': {'args': ['-Dtarget=aarch64-linux']},
+      \ 'inlay_hints': {'parameters': v:false},
+      \ }</code></pre><button class="copy" type="button" aria-label="{{ui.copy_code|attr}}">{{ui.copy}}</button></div>
+          <p>{{config.vim.p3}}</p>
+        </div>
+
+        <div class="panel" role="tabpanel" id="tab-emacs" aria-labelledby="t-emacs" hidden>
+          <h3>{{config.h.install}}</h3>
+          <p>{{config.emacs.p1}}</p>
+          <div class="block" data-copy><pre><code data-lang="elisp">(package-vc-install
+ '(zig-analyzer . (:url "https://github.com/jinzhongjia/zig-analyzer.el")))
+(require 'zig-analyzer)
+(zig-analyzer-mode 1)</code></pre><button class="copy" type="button" aria-label="{{ui.copy_code|attr}}">{{ui.copy}}</button></div>
+          <h3>{{config.h.server}}</h3>
+          <p>{{config.emacs.p2}}</p>
+          <h3>{{config.h.settings}}</h3>
+          <p>{{config.emacs.p3}}</p>
+          <div class="block" data-copy><pre><code data-lang="elisp">(setq zig-analyzer-settings
+      '(:build (:args ["-Dtarget=aarch64-linux"])
+        :inlay_hints (:parameters :json-false)))</code></pre><button class="copy" type="button" aria-label="{{ui.copy_code|attr}}">{{ui.copy}}</button></div>
+          <h3>{{config.h.commands}}</h3>
+          <p>{{config.emacs.p4}}</p>
+        </div>
+
+        <div class="panel" role="tabpanel" id="tab-other" aria-labelledby="t-other" hidden>
+          <p>{{config.other.p1}}</p>
+          <div class="block" data-copy><pre><code data-lang="toml"># ~/.config/helix/languages.toml
+[language-server.zig-analyzer]
+command = "zig-analyzer"
+
+[language-server.zig-analyzer.config]
+build.args = ["-Dtarget=aarch64-linux"]
+
+[[language]]
+name = "zig"
+language-servers = ["zig-analyzer"]</code></pre><button class="copy" type="button" aria-label="{{ui.copy_code|attr}}">{{ui.copy}}</button></div>
+          <p>{{config.other.p2}}</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="settings" class="section">
+      <div class="wrap prose">
+        <h2 class="section-title"><span class="hash">//</span> {{config.settings.title}}</h2>
+        <p class="section-lead">{{config.settings.p1}}</p>
+
+        <h3>{{config.h.from_the_reference_file_to_your_editor}}</h3>
+        <p>{{config.settings.p2}}</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>{{config.settings.where}}</th><th>{{config.settings.option}}</th></tr></thead>
+            <tbody>
+              <tr><td>{{config.settings.json}}</td><td><code>{ "build": { "args": ["-Dfoo"] } }</code></td></tr>
+              <tr><td>VS Code</td><td><code>"zig-analyzer.build.args": ["-Dfoo"]</code></td></tr>
+              <tr><td>Zed</td><td><code>"lsp": { "zig-analyzer": { "settings": { "build": { "args": ["-Dfoo"] } } } }</code></td></tr>
+              <tr><td>Neovim</td><td><code>settings = { build = { args = { '-Dfoo' } } }</code></td></tr>
+              <tr><td>Vim</td><td><code>let g:zig_analyzer_settings = {'build': {'args': ['-Dfoo']}}</code></td></tr>
+              <tr><td>Emacs</td><td><code>(setq zig-analyzer-settings '(:build (:args ["-Dfoo"])))</code></td></tr>
+              <tr><td>Helix</td><td>{{config.settings.helix}}</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>{{config.h.how_the_server_receives_them}}</h3>
+        <ul>
+          <li>{{config.settings.li1}}</li>
+          <li>{{config.settings.li2}}</li>
+          <li>{{config.settings.li3}}</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="project-file" class="section">
+      <div class="wrap prose">
+        <h2 class="section-title"><span class="hash">//</span> zig-analyzer.zon</h2>
+        <p class="section-lead">{{config.project.p1}}</p>
+
+        <h3>{{config.h.create_it}}</h3>
+        <ol>
+          <li>{{config.project.li1}}</li>
+          <li>{{config.project.li2}}</li>
+          <li>{{config.project.li3}}</li>
+        </ol>
+        <div class="block" data-copy><pre><code data-lang="zon">// zig-analyzer.zon
+.{
+    .build = .{ .args = .{"-Dtarget=aarch64-linux"} },
+    .diagnostics = .{ .steps = .{ "check", "test" } },
+    .naming = .{
+        .enable = true,
+        .ignore = .{"SDL_*"},
+        .exclude = .{"vendor/*"},
+        .rules = .{ .field = false },
+    },
+    .unused = .{ .enable = true },
+    .lint = .{ .enable = true },
+    .imports = .{ .derived = .separate, .sort = .name },
+}</code></pre><button class="copy" type="button" aria-label="{{ui.copy_code|attr}}">{{ui.copy}}</button></div>
+
+        <h3>{{config.h.how_it_is_used}}</h3>
+        <ul>
+          <li>{{config.project.li4}}</li>
+          <li>{{config.project.li5}}</li>
+          <li>{{config.project.li6}}</li>
+          <li>{{config.project.li7}}</li>
+          <li>{{config.project.li8}}</li>
+          <li>{{config.project.li9}}</li>
+          <li>{{config.project.li10}}</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="options" class="section">
+      <div class="wrap prose">
+        <h2 class="section-title"><span class="hash">//</span> {{config.options.title}}</h2>
+        <p class="section-lead">{{config.options.p1}}</p>
+
+        <div class="table-wrap">
+          <table class="options">
+            <thead><tr><th>{{config.options.option}}</th><th>{{config.options.default}}</th><th>{{config.options.scope}}</th><th>{{config.options.what}}</th></tr></thead>
+            <tbody>
+              <tr class="group"><th colspan="4">{{config.options.group1}}</th></tr>
+              <tr><td><code>zig.path</code></td><td>{{config.options.default.zig_path}}</td><td><span class="scope">{{config.scope.editor}}</span></td><td>{{config.options.zig_path}}</td></tr>
+              <tr><td><code>zig.lib_path</code></td><td>{{config.options.default.zig_lib_path}}</td><td><span class="scope">{{config.scope.editor}}</span></td><td>{{config.options.zig_lib_path}}</td></tr>
+              <tr><td><code>zig.global_cache_path</code></td><td>{{config.options.default.zig_lib_path}}</td><td><span class="scope">{{config.scope.editor}}</span></td><td>{{config.options.zig_global_cache_path}}</td></tr>
+              <tr><td><code>zig.builtin_path</code></td><td>{{config.options.default.zig_builtin_path}}</td><td><span class="scope">{{config.scope.editor}}</span></td><td>{{config.options.zig_builtin_path}}</td></tr>
+
+              <tr class="group"><th colspan="4">{{config.options.group2}}</th></tr>
+              <tr><td><code>build.enable</code></td><td><code>true</code></td><td><span class="scope">{{config.scope.editor}}</span></td><td>{{config.options.build_enable}}</td></tr>
+              <tr><td><code>build.args</code></td><td><code>.{}</code></td><td><span class="scope project">{{config.scope.project}}</span></td><td>{{config.options.build_args}}</td></tr>
+              <tr><td><code>build.sub_projects</code></td><td><code>true</code></td><td><span class="scope">{{config.scope.editor}}</span></td><td>{{config.options.build_sub_projects}}</td></tr>
+
+              <tr class="group"><th colspan="4"><code>diagnostics</code></th></tr>
+              <tr><td><code>diagnostics.steps</code></td><td><code>.{}</code></td><td><span class="scope project">{{config.scope.project}}</span></td><td>{{config.options.diagnostics_steps}}</td></tr>
+              <tr><td><code>diagnostics.compiler</code></td><td><code>true</code></td><td><span class="scope project">{{config.scope.project}}</span></td><td>{{config.options.diagnostics_compiler}}</td></tr>
+              <tr><td><code>diagnostics.inactive_code</code></td><td><code>false</code></td><td><span class="scope">{{config.scope.editor}}</span></td><td>{{config.options.diagnostics_inactive_code}}</td></tr>
+              <tr><td><code>diagnostics.debounce_ms</code></td><td><code>50</code></td><td><span class="scope">{{config.scope.editor}}</span></td><td>{{config.options.diagnostics_debounce_ms}}</td></tr>
+
+              <tr class="group"><th colspan="4"><code>inlay_hints</code></th></tr>
+              <tr><td><code>types</code>, <code>capture_types</code>, <code>field_types</code></td><td><code>true</code></td><td><span class="scope">{{config.scope.editor}}</span></td><td>{{config.options.types}}</td></tr>
+              <tr><td><code>anonymous_containers</code></td><td><code>false</code></td><td><span class="scope">{{config.scope.editor}}</span></td><td>{{config.options.anonymous_containers}}</td></tr>
+              <tr><td><code>parameters</code>, <code>builtin_parameters</code></td><td><code>true</code></td><td><span class="scope">{{config.scope.editor}}</span></td><td>{{config.options.parameters}}</td></tr>
+              <tr><td><code>exclude_single_argument</code></td><td><code>true</code></td><td><span class="scope">{{config.scope.editor}}</span></td><td>{{config.options.exclude_single_argument}}</td></tr>
+              <tr><td><code>hide_redundant_param_names</code></td><td><code>true</code></td><td><span class="scope">{{config.scope.editor}}</span></td><td>{{config.options.hide_redundant_param_names}}</td></tr>
+              <tr><td><code>max_length</code></td><td><code>25</code></td><td><span class="scope">{{config.scope.editor}}</span></td><td>{{config.options.max_length}}</td></tr>
+
+              <tr class="group"><th colspan="4"><code>semantic_tokens</code>, <code>hover</code></th></tr>
+              <tr><td><code>semantic_tokens.mode</code></td><td><code>.full</code></td><td><span class="scope">{{config.scope.editor}}</span></td><td>{{config.options.semantic_tokens_mode}}</td></tr>
+              <tr><td><code>semantic_tokens.global_var</code></td><td><code>false</code></td><td><span class="scope">{{config.scope.editor}}</span></td><td>{{config.options.semantic_tokens_global_var}}</td></tr>
+              <tr><td><code>hover.layout</code></td><td><code>true</code></td><td><span class="scope">{{config.scope.editor}}</span></td><td>{{config.options.hover_layout}}</td></tr>
+              <tr><td><code>hover.instances</code></td><td><code>.count</code></td><td><span class="scope">{{config.scope.editor}}</span></td><td>{{config.options.hover_instances}}</td></tr>
+              <tr><td><code>hover.fqn</code></td><td><code>false</code></td><td><span class="scope">{{config.scope.editor}}</span></td><td>{{config.options.hover_fqn}}</td></tr>
+
+              <tr class="group"><th colspan="4"><code>completion</code></th></tr>
+              <tr><td><code>auto_import</code></td><td><code>true</code></td><td><span class="scope">{{config.scope.editor}}</span></td><td>{{config.options.auto_import}}</td></tr>
+              <tr><td><code>max_auto_imports</code></td><td><code>128</code></td><td><span class="scope">{{config.scope.editor}}</span></td><td>{{config.options.max_auto_imports}}</td></tr>
+              <tr><td><code>snippets</code>, <code>call_snippets</code>, <code>argument_placeholders</code></td><td><code>true</code></td><td><span class="scope">{{config.scope.editor}}</span></td><td>{{config.options.snippets}}</td></tr>
+
+              <tr class="group"><th colspan="4">{{config.options.group3}}</th></tr>
+              <tr><td><code>imports.derived</code></td><td><code>.with_import</code></td><td><span class="scope project">{{config.scope.project}}</span></td><td>{{config.options.imports_derived}}</td></tr>
+              <tr><td><code>imports.sort</code></td><td><code>.path</code></td><td><span class="scope project">{{config.scope.project}}</span></td><td>{{config.options.imports_sort}}</td></tr>
+
+              <tr class="group"><th colspan="4">{{config.options.group4}}</th></tr>
+              <tr><td><code>naming.enable</code></td><td><code>false</code></td><td><span class="scope project">{{config.scope.project}}</span></td><td>{{config.options.naming_enable}}</td></tr>
+              <tr><td><code>naming.ignore</code>, <code>naming.exclude</code></td><td><code>.{}</code></td><td><span class="scope project">{{config.scope.project}}</span></td><td>{{config.options.naming_ignore}}</td></tr>
+              <tr><td><code>naming.rules</code></td><td>{{config.options.default.naming_rules}}</td><td><span class="scope project">{{config.scope.project}}</span></td><td><code>type</code>, <code>type_function</code>, <code>function</code>, <code>namespace</code>, <code>value</code>, <code>field</code>.</td></tr>
+              <tr><td><code>unused.enable</code></td><td><code>false</code></td><td><span class="scope project">{{config.scope.project}}</span></td><td>{{config.options.unused_enable}}</td></tr>
+              <tr><td><code>lint.enable</code></td><td><code>false</code></td><td><span class="scope project">{{config.scope.project}}</span></td><td>{{config.options.lint_enable}}</td></tr>
+              <tr><td><code>lint.rules</code></td><td>{{config.options.default.naming_rules}}</td><td><span class="scope project">{{config.scope.project}}</span></td><td><code>redundant_cast</code>, <code>constant_comparison</code>, <code>dead_errdefer</code>.</td></tr>
+
+              <tr class="group"><th colspan="4">{{config.options.group5}}</th></tr>
+              <tr><td><code>sema.callsite_seeding</code></td><td><code>true</code></td><td><span class="scope">{{config.scope.editor}}</span></td><td>{{config.options.sema_callsite_seeding}}</td></tr>
+              <tr><td><code>sema.wait_for_project</code></td><td><code>false</code></td><td><span class="scope">{{config.scope.editor}}</span></td><td>{{config.options.sema_wait_for_project}}</td></tr>
+              <tr><td><code>sema.max_intern_pool_mb</code></td><td><code>64</code></td><td><span class="scope">{{config.scope.editor}}</span></td><td>{{config.options.sema_max_intern_pool_mb}}</td></tr>
+              <tr><td><code>cache.capacity</code>, <code>cache.queries</code></td><td><code>64</code></td><td><span class="scope">{{config.scope.editor}}</span></td><td>{{config.options.cache_capacity}}</td></tr>
+              <tr><td><code>workspace_symbol.dependencies</code></td><td><code>false</code></td><td><span class="scope">{{config.scope.editor}}</span></td><td>{{config.options.workspace_symbol_dependencies}}</td></tr>
+              <tr><td><code>workspace_symbol.limit</code></td><td><code>256</code></td><td><span class="scope">{{config.scope.editor}}</span></td><td>{{config.options.workspace_symbol_limit}}</td></tr>
+              <tr><td><code>files.watcher</code></td><td><code>.auto</code></td><td><span class="scope">{{config.scope.editor}}</span></td><td>{{config.options.files_watcher}}</td></tr>
+              <tr><td><code>log.level</code>, <code>log.file</code></td><td>{{config.options.default.log_level}}</td><td><span class="scope">{{config.scope.editor}}</span></td><td>{{config.options.log_level}}</td></tr>
+              <tr><td><code>log.slow_request_ms</code></td><td><code>100</code></td><td><span class="scope">{{config.scope.editor}}</span></td><td>{{config.options.log_slow_request_ms}}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="troubleshooting" class="section">
+      <div class="wrap prose">
+        <h2 class="section-title"><span class="hash">//</span> {{config.troubleshooting.title}}</h2>
+        <ul>
+          <li>{{config.trouble.li1}}</li>
+          <li>{{config.trouble.li2}}</li>
+          <li>{{config.trouble.li3}}</li>
+          <li>{{config.trouble.li4}}</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <span>zig-analyzer · <a href="https://github.com/jinzhongjia/zig-analyzer/blob/main/LICENSE">{{footer.license}}</a></span>
+      <span class="muted">{{footer.affiliation}}</span>
+    </div>
+  </footer>
+
+  <script src="/main.js"></script>
+</body>
+</html>

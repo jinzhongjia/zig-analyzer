@@ -25,18 +25,39 @@
 })();
 
 // Copy buttons copy the text in the data-copy attribute of their container, or the container's
-// code when the attribute is empty.
+// code when the attribute is empty. The confirmation is the page's data-copied text, in its language.
 document.querySelectorAll("[data-copy] .copy").forEach(function (button) {
+  var label = button.textContent;
+  var copied = document.documentElement.dataset.copied || "Copied";
   button.addEventListener("click", function () {
     var block = button.closest("[data-copy]");
     var text = block.dataset.copy || block.querySelector("code").textContent;
     navigator.clipboard.writeText(text).then(function () {
-      button.textContent = "Copied";
+      button.textContent = copied;
       button.classList.add("done");
       setTimeout(function () {
-        button.textContent = "Copy";
+        button.textContent = label;
         button.classList.remove("done");
       }, 1500);
+    });
+  });
+});
+
+// The language menu closes on a click outside it and on Escape, and its links keep the section the
+// page is scrolled to by its fragment.
+document.querySelectorAll(".lang-menu").forEach(function (menu) {
+  document.addEventListener("click", function (e) {
+    if (menu.open && !menu.contains(e.target)) menu.open = false;
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && menu.open) {
+      menu.open = false;
+      menu.querySelector("summary").focus();
+    }
+  });
+  menu.querySelectorAll("a").forEach(function (a) {
+    a.addEventListener("click", function () {
+      if (location.hash) a.hash = location.hash;
     });
   });
 });
