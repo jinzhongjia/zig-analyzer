@@ -9,7 +9,7 @@
 
 ## Language
 
-Everything in the repository is in English: code, comments, logs, errors, panic / compileError messages, client-facing text, tool output, build step descriptions, test names, and docs. Exception: non-ASCII text used deliberately as test data.
+Everything in the repository is in English: code, comments, logs, errors, panic / compileError messages, client-facing text, tool output, build step descriptions, test names, and docs. Exceptions: non-ASCII text used deliberately as test data, and the website translations in `website/i18n/` (`en.zon` is the source text).
 
 ## Comments
 
