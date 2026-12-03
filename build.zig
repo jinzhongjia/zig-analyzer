@@ -216,6 +216,23 @@ pub fn build(b: *std.Build) void {
     aur_pkgbuild_run.addPassthruArgs();
     b.step("aur-pkgbuild", "Write the AUR package of a release (see tools/aur_pkgbuild.zig)").dependOn(&aur_pkgbuild_run.step);
 
+    // The website in every language, served by wrangler.jsonc: zig build website
+    const website = b.addExecutable(.{
+        .name = "website",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("tools/website.zig"),
+            .target = b.graph.host,
+            .optimize = .debug,
+        }),
+    });
+    const website_run = b.addRunArtifact(website);
+    website_run.addDirectoryArg(b.path("website"));
+    const website_out = website_run.addOutputDirectoryArg("website");
+    // The build system does not track the files of the website directory
+    website_run.has_side_effects = true;
+    const website_install = b.addInstallDirectory(.{ .source_dir = website_out, .install_dir = .prefix, .install_subdir = "website" });
+    b.step("website", "Build the website into zig-out/website (see tools/website.zig)").dependOn(&website_install.step);
+
     // Test runner: the runner bundled with Zig, with stack trace recording enabled for the testing
     // allocator (so that leaks can be located under ReleaseSafe too), unwound with frame pointers
     // on aarch64 Darwin (see tools/patch_test_runner.zig)
@@ -233,7 +250,7 @@ pub fn build(b: *std.Build) void {
 
     // check also compiles every tool: CI runs only some of them, and a tool that nothing compiles
     // stops compiling unnoticed when the analyzer's interfaces change
-    for ([_]*std.Build.Step.Compile{ check_imports, gen_lsp, gen_builtins, gen_manifest, corpus, sema_corpus, bench, release_smoke, changelog, homebrew_formula, aur_pkgbuild, patch_runner }) |tool| check.dependOn(&tool.step);
+    for ([_]*std.Build.Step.Compile{ check_imports, gen_lsp, gen_builtins, gen_manifest, corpus, sema_corpus, bench, release_smoke, changelog, homebrew_formula, aur_pkgbuild, website, patch_runner }) |tool| check.dependOn(&tool.step);
 
     // The analyzer tests run in one process by default; with `-Dtest-shards=N` they are split over
     // N processes by test name, and the build runner runs the processes in parallel
@@ -261,6 +278,7 @@ pub fn build(b: *std.Build) void {
     const changelog_test_run = b.addRunArtifact(b.addTest(.{ .root_module = changelog.root_module }));
     const homebrew_formula_test_run = b.addRunArtifact(b.addTest(.{ .root_module = homebrew_formula.root_module }));
     const aur_pkgbuild_test_run = b.addRunArtifact(b.addTest(.{ .root_module = aur_pkgbuild.root_module }));
+    const website_test_run = b.addRunArtifact(b.addTest(.{ .root_module = website.root_module }));
     const test_step = b.step("test", "Run the tests that need no external tools");
     test_step.dependOn(&generator_run.step);
     test_step.dependOn(&manifest_generator_run.step);
@@ -268,6 +286,7 @@ pub fn build(b: *std.Build) void {
     test_step.dependOn(&changelog_test_run.step);
     test_step.dependOn(&homebrew_formula_test_run.step);
     test_step.dependOn(&aur_pkgbuild_test_run.step);
+    test_step.dependOn(&website_test_run.step);
     addAnalyzerTestRuns(b, test_step, analyzerTests(b, target, optimize, test_runner, tracy != null, false, null), test_shards);
     const all_step = b.step("test-all", "Run all tests, including those that run the zig in PATH");
     all_step.dependOn(&generator_run.step);
@@ -276,6 +295,7 @@ pub fn build(b: *std.Build) void {
     all_step.dependOn(&changelog_test_run.step);
     all_step.dependOn(&homebrew_formula_test_run.step);
     all_step.dependOn(&aur_pkgbuild_test_run.step);
+    all_step.dependOn(&website_test_run.step);
     addAnalyzerTestRuns(b, all_step, analyzerTests(b, target, optimize, test_runner, tracy != null, true, null), test_shards);
 
     // Stress verification (for concurrency-related changes): run the selected tests repeatedly, one

@@ -1,0 +1,13 @@
+// The languages of the website, the default first. Each has its strings in i18n/<code>.zon and its
+// pages under <path>/. See tools/website.zig.
+.{
+    .{ .code = "en", .path = "", .name = "English", .locale = "en_US" },
+    .{ .code = "zh-CN", .path = "zh-cn", .name = "简体中文", .locale = "zh_CN" },
+    .{ .code = "ja", .path = "ja", .name = "日本語", .locale = "ja_JP" },
+    .{ .code = "ko", .path = "ko", .name = "한국어", .locale = "ko_KR" },
+    .{ .code = "de", .path = "de", .name = "Deutsch", .locale = "de_DE" },
+    .{ .code = "fr", .path = "fr", .name = "Français", .locale = "fr_FR" },
+    .{ .code = "es", .path = "es", .name = "Español", .locale = "es_ES" },
+    .{ .code = "pt-BR", .path = "pt-br", .name = "Português (Brasil)", .locale = "pt_BR" },
+    .{ .code = "ru", .path = "ru", .name = "Русский", .locale = "ru_RU" },
+}

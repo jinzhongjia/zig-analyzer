@@ -1,4 +1,6 @@
-// The project website: website/ served as static assets, with no Worker script, at zig-analyzer.dev.
+// The project website: the pages tools/website.zig builds from website/ in every language, served as
+// static assets, with no Worker script, at zig-analyzer.dev. Wrangler runs the build first (in
+// `wrangler dev` too, again when website/ changes), so it needs zig in PATH.
 // Deployed by .github/workflows/website.yml with `wrangler deploy`; pull requests upload a preview
 // version instead, served at a preview URL on workers.dev.
 //
@@ -7,8 +9,12 @@
 {
   "name": "zig-analyzer",
   "compatibility_date": "2026-11-17",
+  "build": {
+    "command": "zig build website",
+    "watch_dir": ["website", "tools/website.zig"]
+  },
   "assets": {
-    "directory": "./website"
+    "directory": "./zig-out/website"
   },
   // The production version is served only at its own domain, not at workers.dev; preview versions
   // of pull requests are served at their preview URLs.

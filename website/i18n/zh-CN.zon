@@ -1,0 +1,276 @@
+// The zh-CN translation of en.zon. See tools/website.zig.
+.{
+    .@"meta.og_image_alt" = "zig-analyzer：Zig 语言服务器",
+
+    .@"ui.skip" = "跳到正文",
+    .@"ui.home" = "zig-analyzer 首页",
+    .@"ui.primary" = "主导航",
+    .@"ui.language" = "语言",
+    .@"ui.github" = "GitHub 仓库",
+    .@"ui.theme" = "切换颜色主题",
+    .@"ui.copy" = "复制",
+    .@"ui.copied" = "已复制",
+    .@"ui.copy_command" = "复制命令",
+    .@"ui.copy_code" = "复制代码",
+
+    .@"nav.features" = "功能",
+    .@"nav.install" = "安装",
+    .@"nav.editors" = "编辑器",
+    .@"nav.configuration" = "配置",
+    .@"nav.changelog" = "更新日志",
+
+    .@"footer.license" = "MIT 许可证",
+    .@"footer.affiliation" = "与 Zig 软件基金会无关。",
+
+    .@"home.title" = "zig-analyzer：Zig 语言服务器（LSP）",
+    .@"home.description" = "Zig 的语言服务器（LSP），基于增量查询引擎。诊断来自 Zig 本身，支持 comptime 求值、构建系统集成、跳转、补全和重构。",
+    .@"home.og_title" = "zig-analyzer：Zig 语言服务器",
+    .@"home.og_description" = "Zig 的语言服务器，基于增量查询引擎。",
+    .@"home.ld_description" = "Zig 的语言服务器（LSP），基于增量查询引擎。",
+    .@"home.eyebrow" = "支持 Zig 0.17 · 最新版本 →",
+    .@"home.h1" =
+    \\<span class="accent">Zig</span> 的<br>语言服务器。
+    ,
+    .@"home.lead" = "基于增量查询引擎。错误只来自 Zig 本身，comptime 会被求值，项目模型来自官方构建系统。",
+    .@"home.get_started" = "开始使用",
+    .@"home.view_github" = "在 GitHub 上查看",
+    .@"home.editor_label" = "编辑器中显示 zig-analyzer 的内嵌提示和悬停信息",
+
+    .@"home.features.lead" = "准确优先：结果正确且完整，从不为了速度而截断或近似。",
+    .@"home.features.diagnostics.title" = "来自 Zig 的诊断",
+    .@"home.features.diagnostics.text" = "错误只来自 Zig 本身：输入时在进程内运行 AstGen，保存时运行 <code>zig build</code>。可选标记未启用的代码。",
+    .@"home.features.comptime.title" = "comptime 求值",
+    .@"home.features.comptime.text" = "泛型和类型构造函数会被求值，泛型函数体按调用处的实例进行分析。",
+    .@"home.features.build.title" = "构建系统集成",
+    .@"home.features.build.text" = "项目模型来自官方构建系统协议。没有 <code>build.zig</code> 的文件使用单文件模式。",
+    .@"home.features.navigation.title" = "代码导航",
+    .@"home.features.navigation.text" = "跳转到定义、声明和类型定义；查找引用；文档高亮；文档符号和工作区符号。",
+    .@"home.features.editing.title" = "编辑",
+    .@"home.features.editing.text" = "带自动导入和代码片段的补全、悬停信息、签名帮助、内嵌提示和语义高亮。",
+    .@"home.features.refactoring.title" = "重构",
+    .@"home.features.refactoring.text" = "重命名，以及代码操作：处理未使用的名称、把 <code>var</code> 改为 <code>const</code>、补全缺失的 switch 分支和结构体字段、整理导入。",
+    .@"home.features.formatting.title" = "格式化",
+    .@"home.features.formatting.text" = "与 <code>zig fmt</code> 完全一致，支持 <code>.zig</code> 和 <code>.zon</code>，每个改动区域一次编辑。",
+    .@"home.features.zon.title" = "ZON 文件",
+    .@"home.features.zon.text" = "任意 <code>.zon</code> 文件都有高亮、格式化和诊断；有类型的导入和 <code>build.zig.zon</code> 还支持补全、跳转和内嵌提示。",
+    .@"home.features.hints.title" = "可选提示",
+    .@"home.features.hints.text" = "按 Zig 风格指南检查命名并提供安全的重命名修复，以及未使用的私有声明。可用注释按行或按范围关闭。",
+
+    .@"home.install.lead" = "每个软件包都安装最新版本的 <code>ReleaseSafe</code> 构建，附带调试信息。",
+    .@"home.install.tabs" = "安装方式",
+    .@"home.install.archive" = "压缩包",
+    .@"home.install.source" = "源码",
+    .@"home.install.brew" =
+    \\macOS 和 Linux，使用 <a href="https://brew.sh">Homebrew</a>：
+    ,
+    .@"home.install.aur" =
+    \\x86_64 和 aarch64，从 <a href="https://aur.archlinux.org/packages/zig-analyzer-bin">AUR</a> 安装，可用 yay 等工具；<a href="https://aur.archlinux.org/packages/zig-analyzer">zig-analyzer</a> 则从源码构建该版本：
+    ,
+    .@"home.install.scoop" =
+    \\x86_64 和 aarch64，使用 <a href="https://scoop.sh">Scoop</a>：
+    ,
+    .@"home.install.release" =
+    \\每个<a href="https://github.com/jinzhongjia/zig-analyzer/releases">版本</a>都提供 Linux、macOS 和 Windows 上 x86_64 与 aarch64 的压缩包，带 minisign 签名和构建来源证明。把 <code>zig-analyzer</code> 放进 <code>PATH</code>，并把调试信息文件放在它旁边。
+    ,
+    .@"home.install.from_source" = "需要 Zig <strong>0.17.0</strong> 或 <strong>0.17.1</strong>：",
+
+    .@"home.editors.lead" = "插件可以替你安装服务器并校验签名。",
+    .@"home.editors.setup" = "设置插件并配置服务器 →",
+    .@"home.editors.vscode" = "扩展已发布到 Marketplace 和 Open VSX。",
+    .@"home.editors.zed" = "扩展，需与 Zig 扩展一起使用。",
+    .@"home.editors.nvim" = "插件 <code>zig-analyzer.nvim</code>，或只用内置客户端。",
+    .@"home.editors.vim" = "插件 <code>zig-analyzer.vim</code>，适用于 yegappan/lsp 或 vim-lsp。",
+    .@"home.editors.emacs" = "软件包 <code>zig-analyzer.el</code>，用于内置的 Eglot。",
+    .@"home.editors.other.title" = "其他编辑器",
+    .@"home.editors.other.text" = "Helix、Sublime Text、Kate、JetBrains IDE、coc.nvim，以及任何 LSP 客户端。",
+
+    .@"config.title" = "编辑器插件与配置 · zig-analyzer",
+    .@"config.description" = "如何设置 zig-analyzer 的编辑器插件，如何在编辑器中配置服务器，以及如何用 zig-analyzer.zon 共享项目设置。",
+    .@"config.og_title" = "zig-analyzer：编辑器插件与配置",
+    .@"config.og_description" = "设置编辑器插件并配置 zig-analyzer，可按编辑器配置，也可用 zig-analyzer.zon 按项目配置。",
+    .@"config.toc" = "本页内容",
+    .@"config.tabs" = "编辑器",
+    .@"config.lead" = "先为你的编辑器设置插件，再配置服务器：在编辑器中配置只对你自己生效，在 <code>zig-analyzer.zon</code> 中配置则对项目的所有成员生效。",
+    .@"config.h1" = "编辑器插件与配置",
+
+    .@"config.plugins.title" = "插件",
+
+    .@"config.settings.title" = "编辑器设置",
+
+    .@"config.options.title" = "全部选项",
+
+    .@"config.troubleshooting.title" = "故障排查",
+
+    .@"config.other.tab" = "其他编辑器",
+
+    .@"config.plugins.p1" = "每个插件都会为 <code>.zig</code> 和 <code>.zon</code> 文件启动服务器，并需要 <code>PATH</code> 中（或 <code>zig.path</code> 设置中）有 Zig 0.17.0 或 0.17.1。VS Code、Neovim、Vim 和 Emacs 插件只在你运行安装命令时才安装服务器版本；Zed 会自行下载。安装前都会先校验该版本的 minisign 签名和 SHA-256。",
+
+    .@"config.h.install" = "安装",
+    .@"config.h.server" = "服务器",
+    .@"config.h.settings" = "设置",
+    .@"config.h.commands" = "命令",
+
+    .@"config.vscode.p1" =
+    \\在扩展视图中搜索 <code>zig-analyzer</code>，来源为 <a href="https://marketplace.visualstudio.com/items?itemName=jinzhongjia.zig-analyzer">Visual Studio Marketplace</a> 或 <a href="https://open-vsx.org/extension/jinzhongjia/zig-analyzer">Open VSX</a>（VSCodium、Cursor）。然后在命令面板中运行 <strong>zig-analyzer: Install Server</strong>。
+    ,
+    .@"config.vscode.p2" = "设置了 <code>zig-analyzer.server.path</code> 时扩展运行它，否则运行 <strong>Install Server</strong> 安装的版本，再否则运行 <code>PATH</code> 中的 <code>zig-analyzer</code>。扩展每天检查一次新版本并提示安装（<code>zig-analyzer.server.checkUpdates</code> 可关闭此功能）。",
+    .@"config.vscode.p3" = "服务器选项是 <code>zig-analyzer.</code> 下的 VS Code 设置，每个选项一项。只有你设置过的项会发送给服务器。",
+    .@"config.vscode.p4" = "扩展自身的设置：<code>zig-analyzer.server.path</code>、<code>server.extraEnv</code>、<code>server.checkUpdates</code>、<code>trace.server</code>（把 LSP 消息记录到输出通道）和 <code>debug.adapter</code>。",
+    .@"config.vscode.p5" = "点击状态栏中的 <code>zig-analyzer</code> 或使用命令面板：<strong>Restart Server</strong>、<strong>Install Server</strong>、<strong>Reload Workspace</strong>（重新运行 <code>build.zig</code>）、<strong>Run</strong>、<strong>Debug</strong>，以及 <strong>Show Server Status</strong>、<strong>File Status</strong>、<strong>Syntax Tree</strong>、<strong>Module Graph</strong>、<strong>Packages</strong>。已打开文件中的测试会显示在测试视图中。",
+    .@"config.vscode.p6" =
+    \\不需要 Zig 扩展（<code>ziglang.vscode-zig</code>）。两者同时启用时 ZLS 也会运行，并且两者都会格式化 Zig 文件；请禁用 Zig 扩展。<a href="https://github.com/jinzhongjia/zig-analyzer/tree/main/editors/vscode">扩展 README →</a>
+    ,
+
+    .@"config.zed.p1" = "在 Zed 的扩展页面（<code>zed: extensions</code>）同时安装 <strong>Zig</strong> 扩展（语法、高亮、文件类型）和 <strong>zig-analyzer</strong> 扩展。",
+    .@"config.zed.p2" =
+    \\设置了 <code>lsp.zig-analyzer.binary.path</code> 时扩展启动它，否则启动 <code>PATH</code> 中的 <code>zig-analyzer</code>，再否则下载并校验一个版本。<code>download</code> 设置用于选择版本（<code>{ "version": "v0.5.0", "optimize": "ReleaseFast" }</code>），设为 <code>false</code> 则关闭下载。Zed 是唯一不经询问就更新服务器的集成；固定一个版本可以避免这一点。
+    ,
+    .@"config.zed.p3" =
+    \\把 zig-analyzer 放在首位并关闭 ZLS；服务器选项写在 <code>lsp.zig-analyzer.settings</code> 中。<code>"semantic_tokens": "combined"</code> 保留 Zed 自己的高亮并叠加服务器的语义标记，与服务器的 <code>semantic_tokens.mode = .partial</code> 搭配使用。
+    ,
+    .@"config.zed.p4" =
+    \\设置在启动时以及每次修改后发送；<code>editor: restart language server</code> 会重启服务器。<a href="https://github.com/jinzhongjia/zig-analyzer/tree/main/editors/zed">扩展 README →</a>
+    ,
+
+    .@"config.nvim.p1" = "Neovim 0.12+。使用内置的 <code>vim.pack</code>：",
+    .@"config.nvim.p2" = "或使用 lazy.nvim，其中 <code>opts</code> 会传给 <code>setup()</code>：",
+    .@"config.nvim.p3" = "<code>:ZigAnalyzer install</code> 安装最新版本（<code>:ZigAnalyzer install v0.5.0 ReleaseFast</code> 指定版本）并重启正在运行的服务器；需要 <code>curl</code> 和 <code>tar</code>。插件在 <code>setup()</code> 设置了 <code>cmd</code> 时运行它，否则运行已安装的版本，再否则运行 <code>PATH</code> 中的 <code>zig-analyzer</code>。每次会话提示一次新版本（<code>check_updates = false</code> 可关闭）。",
+    .@"config.nvim.p4" = "<code>setup()</code> 接受 <code>vim.lsp.Config</code> 的任意字段；服务器选项以 Lua 表的形式写在 <code>settings</code> 中：",
+    .@"config.nvim.p5" =
+    \\<code>:ZigAnalyzer status</code>、<code>fileStatus</code>、<code>syntaxTree</code>、<code>moduleGraph</code>、<code>reloadWorkspace</code>、<code>restart</code>、<code>install</code> 和 <code>checkUpdates</code>。参见 <code>:help zig-analyzer</code> 和 <code>:checkhealth zig-analyzer</code>。<a href="https://github.com/jinzhongjia/zig-analyzer.nvim">插件仓库 →</a>
+    ,
+
+    .@"config.vim.p1" =
+    \\将插件与 <a href="https://github.com/yegappan/lsp">yegappan/lsp</a>（Vim 9）或 <a href="https://github.com/prabirshrestha/vim-lsp">vim-lsp</a> 一起安装；插件会把服务器注册到已加载的那个客户端。使用 vim-plug：
+    ,
+    .@"config.vim.p2" = "<code>:ZigAnalyzer install</code> 安装最新版本（<code>:ZigAnalyzer install v0.5.0 ReleaseFast</code> 指定版本）并重启正在运行的服务器；需要 <code>curl</code>、<code>tar</code>，以及 <code>sha256sum</code> 或 <code>shasum</code>，安装了 <code>minisign</code> 时还会校验签名。插件在设置了 <code>g:zig_analyzer_cmd</code> 时运行它，否则运行已安装的版本，再否则运行 <code>PATH</code> 中的 <code>zig-analyzer</code>。<code>g:zig_analyzer_check_updates = 0</code> 关闭更新检查。",
+    .@"config.vim.p3" =
+    \\设置项和 <code>:ZigAnalyzer</code> 子命令见 <code>:help zig_analyzer</code>。<a href="https://github.com/jinzhongjia/zig-analyzer.vim">插件仓库 →</a>
+    ,
+
+    .@"config.emacs.p1" =
+    \\Emacs 29.1+，配合 <a href="https://melpa.org/#/zig-mode"><code>zig-mode</code></a> 或 <a href="https://melpa.org/#/zig-ts-mode"><code>zig-ts-mode</code></a>。该软件包把服务器注册到内置的 Eglot，并在 Zig 缓冲区中启动它：
+    ,
+    .@"config.emacs.p2" = "<strong>M-x zig-analyzer-install-server</strong> 安装一个版本（需要 <code>minisign</code>、<code>curl</code> 和 <code>tar</code>）。软件包在设置了 <code>zig-analyzer-executable</code> 时使用它，否则使用已安装的版本，再否则使用 <code>PATH</code> 中的 <code>zig-analyzer</code>。",
+    .@"config.emacs.p3" = "<code>zig-analyzer-settings</code> 是一个 plist：数组写成向量，false 写成 <code>:json-false</code>。请在 <code>zig-analyzer-mode</code> 之前设置，或在修改后运行 <code>M-x zig-analyzer-restart</code>。",
+    .@"config.emacs.p4" =
+    \\<code>M-x zig-analyzer-status</code>、<code>zig-analyzer-file-status</code>、<code>zig-analyzer-syntax-tree</code>、<code>zig-analyzer-module-graph</code>、<code>zig-analyzer-reload-workspace</code>、<code>zig-analyzer-restart</code> 和 <code>zig-analyzer-show-log</code>。<a href="https://github.com/jinzhongjia/zig-analyzer.el">软件包仓库 →</a>
+    ,
+
+    .@"config.other.p1" = "任何 LSP 客户端不装插件也能使用。通过 stdio 启动不带参数的 <code>zig-analyzer</code>，关联 <code>.zig</code> 和 <code>.zon</code> 文件，以最近的含有 <code>build.zig</code> 或 <code>.git</code> 的目录为根目录，并关闭 ZLS，确保只运行一个服务器。设置写在 <code>initializationOptions</code> 中，或 <code>workspace/configuration</code> 的 <code>zig-analyzer</code> 节中。以 Helix 为例：",
+    .@"config.other.p2" =
+    \\Helix、Sublime Text、Kate、JetBrains IDE（LSP4IJ）、coc.nvim 以及原生 Neovim 或 Eglot 的设置方法见 <a href="https://github.com/jinzhongjia/zig-analyzer/blob/main/docs/editors.md">docs/editors.md →</a>
+    ,
+
+    .@"config.h.from_the_reference_file_to_your_editor" = "从参考文件到你的编辑器",
+    .@"config.h.how_the_server_receives_them" = "服务器如何接收设置",
+
+    .@"config.settings.p1" =
+    \\服务器从两个地方读取设置：编辑器（只对你自己）和项目的 <code>zig-analyzer.zon</code>（对所有人）。两者的结构都与 <a href="https://github.com/jinzhongjia/zig-analyzer/blob/main/zig-analyzer.default.zon"><code>zig-analyzer.default.zon</code></a> 相同，这个参考文件列出了每个选项及其默认值和作用。
+    ,
+    .@"config.settings.p2" =
+    \\参考文件用 ZON 编写。编辑器以 JSON 发送相同的结构：嵌套结构体变成对象，列表变成数组，枚举字面量（如 <code>.partial</code>）变成字符串 <code>"partial"</code>。没写的选项保持默认值。
+    ,
+    .@"config.settings.li1" =
+    \\启动时通过 <code>initializationOptions</code> 发送，之后通过 <code>workspace/configuration</code> 和 <code>workspace/didChangeConfiguration</code> 的 <code>zig-analyzer</code> 节发送。两者都接受外层再包一层 <code>"zig-analyzer"</code>。
+    ,
+    .@"config.settings.li2" = "后到的设置替换当前设置；修改构建用到的设置（如 <code>build.args</code>）会重启项目；<code>zig.path</code> 在重启服务器后生效。",
+    .@"config.settings.li3" = "未知选项或类型错误的值会以警告报告；该选项保持默认值，其他选项照常生效。",
+
+    .@"config.h.create_it" = "创建文件",
+    .@"config.h.how_it_is_used" = "如何生效",
+
+    .@"config.project.p1" = "项目可以提交自己的设置，这样无论使用哪个编辑器，每个人得到的构建参数、诊断和检查都相同。",
+    .@"config.project.li1" =
+    \\从仓库复制 <a href="https://github.com/jinzhongjia/zig-analyzer/blob/main/zig-analyzer.default.zon"><code>zig-analyzer.default.zon</code></a>，或者新建一个空文件。
+    ,
+    .@"config.project.li2" = "把它保存为项目根目录（含有 <code>build.zig</code> 的目录）下的 <code>zig-analyzer.zon</code>。嵌套项目（例如带有自己 <code>build.zig</code> 的示例）读取它自己的文件。",
+    .@"config.project.li3" = "只保留项目需要的选项，然后提交。",
+    .@"config.project.li4" = "<strong><code>zig-analyzer.default.zon</code> 是参考文件，不是配置文件。</strong>服务器从不从磁盘读取它；二进制文件内置了同样的内容，用于 <code>zig-analyzer.zon</code> 中的补全和悬停。只有项目根目录下名为 <code>zig-analyzer.zon</code> 的文件才会生效。",
+    .@"config.project.li5" = "<strong>文件优先。</strong>写在 <code>zig-analyzer.zon</code> 中的每个选项都优先于每位成员编辑器中的同名选项；文件没写的选项取自编辑器。因此复制整个参考文件会把每个项目选项都固定为默认值，所以只应保留你修改过的选项。",
+    .@"config.project.li6" = "<strong>只能写项目选项。</strong>参考文件中以字段形式写出的选项可以设置：<code>build.args</code>、<code>diagnostics.steps</code>、<code>diagnostics.compiler</code>、<code>imports</code>、<code>naming</code>、<code>unused</code> 和 <code>lint</code>。注释中标为 <em>editor only</em> 的选项（<code>zig</code>、<code>inlay_hints</code>、<code>hover</code>、<code>log</code> 等）属于个人设置；写在这里会被报告并忽略，文件的其余部分仍然生效。",
+    .@"config.project.li7" = "<strong>路径相对于项目根目录。</strong><code>naming.exclude</code> 的模式是从 <code>zig-analyzer.zon</code> 所在目录起、以 <code>/</code> 分隔的路径（在编辑器设置中则从工作区根目录起）。",
+    .@"config.project.li8" = "<strong>保存即生效。</strong>保存文件或文件在磁盘上发生变化（例如 <code>git pull</code>）时，项目会用新设置重启。旧结果会保留到新的构建完成。",
+    .@"config.project.li9" = "<strong>有错误时整个文件被忽略。</strong>语法错误、类型错误或未知选项会在出错位置显示，同时以警告报告，整个文件在修正前都会被忽略，因此拼写错误绝不会让配置只生效一半。",
+    .@"config.project.li10" = "<strong>编辑器提供帮助。</strong>在 <code>zig-analyzer.zon</code> 中，补全会列出可以设置的选项和枚举值，悬停会显示参考文件中每个选项的说明。",
+
+    .@"config.options.p1" =
+    \\<code>zig-analyzer.default.zon</code> 的摘要，完整说明和示例见该文件。<span class="scope project">项目</span>选项可以在编辑器和 <code>zig-analyzer.zon</code> 中设置；<span class="scope">编辑器</span>选项只能在编辑器中设置。
+    ,
+
+    .@"config.trouble.li1" = "<strong>设置不生效。</strong>检查项目的 <code>zig-analyzer.zon</code> 是否设置了它；文件优先于编辑器。还要检查文件没有错误，因为有错误时整个文件会被忽略。",
+    .@"config.trouble.li2" = "<strong>没有编译器诊断。</strong>运行 <code>zig version</code>：项目需要 0.17.0 或 0.17.1。在 <code>build.zig</code> 中添加一个依赖编译步骤和测试的 <code>check</code> 步骤，或者设置 <code>diagnostics.steps</code>。",
+    .@"config.trouble.li3" = "<strong>运行了两个服务器。</strong>ZLS 和 zig-analyzer 都会提供诊断和格式化；请在编辑器或另一个 Zig 扩展中关闭 ZLS。",
+    .@"config.trouble.li4" = "<strong>其他问题。</strong>把 <code>log.level</code> 设为 <code>.debug</code>，把 <code>log.file</code> 设为一个路径，并用插件的状态命令查看服务器对项目和文件的了解。",
+
+    .@"config.scope.editor" = "编辑器",
+    .@"config.scope.project" = "项目",
+
+    .@"config.settings.where" = "位置",
+
+    .@"config.options.option" = "选项",
+    .@"config.options.default" = "默认值",
+    .@"config.options.scope" = "范围",
+    .@"config.options.what" = "作用",
+
+    .@"config.settings.option" =
+    \\选项 <code>.build = .{ .args = .{"-Dfoo"} }</code>
+    ,
+    .@"config.settings.json" = "JSON（任何 LSP 客户端）",
+    .@"config.settings.helix" =
+    \\<code>[language-server.zig-analyzer.config]</code> 中的 <code>build.args = ["-Dfoo"]</code>
+    ,
+
+    .@"config.options.group1" = "<code>zig</code>：Zig 安装",
+    .@"config.options.group2" = "<code>build</code>：项目如何构建",
+    .@"config.options.group3" = "<code>imports</code>：整理导入和自动导入",
+    .@"config.options.group4" = "<code>naming</code>、<code>unused</code>、<code>lint</code>：可选提示",
+    .@"config.options.group5" = "性能与环境",
+    .@"config.options.default.zig_path" = "取自 <code>PATH</code>",
+    .@"config.options.zig_path" = "<code>zig</code> 可执行文件，0.17.0 或 0.17.1。重启后生效。",
+    .@"config.options.default.zig_lib_path" = "取自 <code>zig env</code>",
+    .@"config.options.zig_lib_path" = "包含 <code>std/std.zig</code> 的 lib 目录。",
+    .@"config.options.zig_global_cache_path" = "全局缓存目录。",
+    .@"config.options.default.zig_builtin_path" = "本机目标",
+    .@"config.options.zig_builtin_path" =
+    \\不属于任何项目的文件的 <code>@import("builtin")</code>。
+    ,
+    .@"config.options.build_enable" = "通过构建系统加载项目；<code>false</code> 则在所有地方使用单文件模式。",
+    .@"config.options.build_args" = "<code>zig build</code> 的额外参数，例如 <code>-Dtarget=...</code>。",
+    .@"config.options.build_sub_projects" = "加载通过 <code>.path</code> 依赖已加载项目的子项目（例如库的示例）。",
+    .@"config.options.diagnostics_steps" = "用于编译器诊断的构建步骤；为空时，若存在 <code>check</code> 则用它，否则用默认步骤。",
+    .@"config.options.diagnostics_compiler" = "保存时运行编译器；<code>false</code> 只保留实时诊断（语法和 AstGen）。",
+    .@"config.options.diagnostics_inactive_code" = "把当前构建配置不编译的代码标记为未启用。",
+    .@"config.options.diagnostics_debounce_ms" = "停止编辑多少毫秒后运行实时诊断。",
+    .@"config.options.types" = "无类型标注的局部变量、捕获变量以及初始化器中字段的类型。",
+    .@"config.options.anonymous_containers" = "也显示匿名容器类型。",
+    .@"config.options.parameters" = "调用参数处的参数名，以及 <code>@memcpy</code> 等内置函数参数处的参数名。",
+    .@"config.options.exclude_single_argument" = "单参数调用不显示参数名。",
+    .@"config.options.hide_redundant_param_names" = "参数已经带有该名称时隐藏参数名。",
+    .@"config.options.max_length" = "用 <code>…</code> 截断更长的类型提示；<code>0</code> 表示从不截断。",
+    .@"config.options.semantic_tokens_mode" = "<code>.partial</code> 只发送需要名称解析的标记，其余交给编辑器自己的高亮。",
+    .@"config.options.semantic_tokens_global_var" = "用 <code>global</code> 修饰符标记容器级的 <code>var</code>。",
+    .@"config.options.hover_layout" = "显示类型的大小、对齐和字段偏移。",
+    .@"config.options.hover_instances" = "在泛型代码中，<code>.full</code> 显示每个实例的声明，而不只是实例数量。",
+    .@"config.options.hover_fqn" = "同时显示编译器的完全限定名。",
+    .@"config.options.auto_import" = "提供尚未导入的声明，并自动添加导入。",
+    .@"config.options.max_auto_imports" = "除作用域内的名称外，最多提供这么多候选；<code>0</code> 表示不限制。",
+    .@"config.options.snippets" = "语句和声明的代码片段、把函数补全为调用，以及每个参数一个占位符。",
+    .@"config.options.imports_derived" = "<code>const Allocator = std.mem.Allocator;</code> 放在哪里：紧跟其导入之后，或用 <code>.separate</code> 放在最后一组。",
+    .@"config.options.imports_sort" = "组内顺序：按导入的内容，或用 <code>.name</code> 按声明名称。",
+    .@"config.options.naming_enable" = "提示不符合 Zig 风格指南的命名，并提供重命名修复。",
+    .@"config.options.naming_ignore" = "要跳过的名称和文件；<code>*</code> 匹配任意字符。",
+    .@"config.options.default.naming_rules" = "全部 <code>true</code>",
+    .@"config.options.unused_enable" = "提示所在文件中没有任何代码使用的私有声明。",
+    .@"config.options.lint_enable" = "提示能编译但没有效果或结果恒定的代码。",
+    .@"config.options.sema_callsite_seeding" = "按调用处的实例推断泛型函数体。",
+    .@"config.options.sema_wait_for_project" = "让请求等待项目加载完成，确保每个结果都完整。",
+    .@"config.options.sema_max_intern_pool_mb" = "缓存的类型信息超过此大小时丢弃；<code>0</code> 表示从不丢弃。",
+    .@"config.options.cache_capacity" = "缓存的内存上限；它们以内存换时间，从不改变结果。",
+    .@"config.options.workspace_symbol_dependencies" = "同时列出依赖中的符号。",
+    .@"config.options.workspace_symbol_limit" = "每次查询最多返回这么多符号；<code>0</code> 表示不限制。",
+    .@"config.options.files_watcher" = "由谁检测磁盘上的变化：<code>.auto</code>、<code>.client</code> 或 <code>.server</code>。",
+    .@"config.options.default.log_level" = "<code>.info</code>，stderr",
+    .@"config.options.log_level" = "日志级别，以及追加日志的文件。",
+    .@"config.options.log_slow_request_ms" = "为更慢的请求记录查询耗时明细；<code>0</code> 表示关闭。",
+}

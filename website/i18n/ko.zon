@@ -1,0 +1,276 @@
+// The ko translation of en.zon. See tools/website.zig.
+.{
+    .@"meta.og_image_alt" = "zig-analyzer: Zig 언어 서버",
+
+    .@"ui.skip" = "본문으로 건너뛰기",
+    .@"ui.home" = "zig-analyzer 홈",
+    .@"ui.primary" = "주 메뉴",
+    .@"ui.language" = "언어",
+    .@"ui.github" = "GitHub 저장소",
+    .@"ui.theme" = "색상 테마 전환",
+    .@"ui.copy" = "복사",
+    .@"ui.copied" = "복사됨",
+    .@"ui.copy_command" = "명령 복사",
+    .@"ui.copy_code" = "코드 복사",
+
+    .@"nav.features" = "기능",
+    .@"nav.install" = "설치",
+    .@"nav.editors" = "에디터",
+    .@"nav.configuration" = "설정",
+    .@"nav.changelog" = "변경 내역",
+
+    .@"footer.license" = "MIT 라이선스",
+    .@"footer.affiliation" = "Zig Software Foundation과 관련이 없습니다.",
+
+    .@"home.title" = "zig-analyzer: Zig 언어 서버(LSP)",
+    .@"home.description" = "증분 쿼리 엔진 위에 만든 Zig 언어 서버(LSP). Zig 자체에서 나오는 진단, comptime 평가, 빌드 시스템 통합, 탐색, 자동 완성, 리팩터링.",
+    .@"home.og_title" = "zig-analyzer: Zig 언어 서버",
+    .@"home.og_description" = "증분 쿼리 엔진 위에 만든 Zig 언어 서버.",
+    .@"home.ld_description" = "증분 쿼리 엔진 위에 만든 Zig 언어 서버(LSP).",
+    .@"home.eyebrow" = "Zig 0.17 지원 · 최신 릴리스 →",
+    .@"home.h1" =
+    \\<span class="accent">Zig</span>를 위한<br>언어 서버.
+    ,
+    .@"home.lead" = "증분 쿼리 엔진 위에 만들었습니다. 오류는 Zig 자체에서만 나오고, comptime이 평가되며, 프로젝트 모델은 공식 빌드 시스템에서 가져옵니다.",
+    .@"home.get_started" = "시작하기",
+    .@"home.view_github" = "GitHub에서 보기",
+    .@"home.editor_label" = "zig-analyzer의 인레이 힌트와 호버를 보여 주는 에디터",
+
+    .@"home.features.lead" = "정확성이 우선: 결과는 정확하고 완전하며, 속도를 위해 잘라내거나 근사하지 않습니다.",
+    .@"home.features.diagnostics.title" = "Zig의 진단",
+    .@"home.features.diagnostics.text" = "오류는 Zig 자체에서만 나옵니다. 입력 중에는 프로세스 안에서 AstGen을, 저장할 때는 <code>zig build</code>를 실행합니다. 비활성 코드를 선택적으로 표시할 수 있습니다.",
+    .@"home.features.comptime.title" = "comptime 평가",
+    .@"home.features.comptime.text" = "제네릭과 타입 생성자를 평가하고, 제네릭 함수 본문은 호출 위치의 인스턴스로 분석합니다.",
+    .@"home.features.build.title" = "빌드 시스템 통합",
+    .@"home.features.build.text" = "프로젝트 모델은 공식 빌드 시스템 프로토콜에서 가져옵니다. <code>build.zig</code>가 없는 파일은 단일 파일 모드를 사용합니다.",
+    .@"home.features.navigation.title" = "탐색",
+    .@"home.features.navigation.text" = "정의, 선언, 타입 정의로 이동; 참조 찾기; 문서 하이라이트; 문서 및 작업 공간 심볼.",
+    .@"home.features.editing.title" = "편집",
+    .@"home.features.editing.text" = "자동 임포트와 스니펫을 갖춘 자동 완성, 호버, 시그니처 도움말, 인레이 힌트, 시맨틱 토큰.",
+    .@"home.features.refactoring.title" = "리팩터링",
+    .@"home.features.refactoring.text" = "이름 바꾸기, 그리고 사용하지 않는 이름, <code>var</code>를 <code>const</code>로, 빠진 switch 분기와 구조체 필드, 임포트 정리를 위한 코드 액션.",
+    .@"home.features.formatting.title" = "포매팅",
+    .@"home.features.formatting.text" = "<code>zig fmt</code>와 동일하며 <code>.zig</code>와 <code>.zon</code>을 지원하고, 변경된 영역마다 하나의 편집을 보냅니다.",
+    .@"home.features.zon.title" = "ZON 파일",
+    .@"home.features.zon.text" = "모든 <code>.zon</code>에서 하이라이트, 포매팅, 진단; 타입이 있는 임포트와 <code>build.zig.zon</code>에서는 자동 완성, 이동, 인레이 힌트까지.",
+    .@"home.features.hints.title" = "선택형 힌트",
+    .@"home.features.hints.text" = "Zig 스타일 가이드에 따른 이름 검사와 안전한 이름 바꾸기 수정, 사용하지 않는 비공개 선언. 주석으로 줄이나 범위 단위로 끌 수 있습니다.",
+
+    .@"home.install.lead" = "모든 패키지는 최신 릴리스의 <code>ReleaseSafe</code> 빌드를 디버그 정보와 함께 설치합니다.",
+    .@"home.install.tabs" = "설치 방법",
+    .@"home.install.archive" = "압축 파일",
+    .@"home.install.source" = "소스",
+    .@"home.install.brew" =
+    \\macOS와 Linux, <a href="https://brew.sh">Homebrew</a> 사용:
+    ,
+    .@"home.install.aur" =
+    \\x86_64와 aarch64, <a href="https://aur.archlinux.org/packages/zig-analyzer-bin">AUR</a>에서 yay 같은 도우미로 설치; <a href="https://aur.archlinux.org/packages/zig-analyzer">zig-analyzer</a>는 릴리스를 소스에서 빌드합니다:
+    ,
+    .@"home.install.scoop" =
+    \\x86_64와 aarch64, <a href="https://scoop.sh">Scoop</a> 사용:
+    ,
+    .@"home.install.release" =
+    \\각 <a href="https://github.com/jinzhongjia/zig-analyzer/releases">릴리스</a>에는 Linux, macOS, Windows의 x86_64와 aarch64용 압축 파일이 있으며, minisign으로 서명되고 빌드 출처 증명이 함께 제공됩니다. <code>zig-analyzer</code>를 <code>PATH</code>에 두고, 디버그 정보 파일을 그 옆에 두세요.
+    ,
+    .@"home.install.from_source" = "Zig <strong>0.17.0</strong> 또는 <strong>0.17.1</strong>이 필요합니다:",
+
+    .@"home.editors.lead" = "플러그인이 서버를 설치하고 서명을 확인해 줍니다.",
+    .@"home.editors.setup" = "플러그인을 설정하고 서버를 구성하기 →",
+    .@"home.editors.vscode" = "Marketplace와 Open VSX의 확장.",
+    .@"home.editors.zed" = "확장, Zig 확장과 함께 사용합니다.",
+    .@"home.editors.nvim" = "플러그인 <code>zig-analyzer.nvim</code>, 또는 내장 클라이언트만으로.",
+    .@"home.editors.vim" = "플러그인 <code>zig-analyzer.vim</code>, yegappan/lsp 또는 vim-lsp용.",
+    .@"home.editors.emacs" = "패키지 <code>zig-analyzer.el</code>, 내장 Eglot용.",
+    .@"home.editors.other.title" = "기타 에디터",
+    .@"home.editors.other.text" = "Helix, Sublime Text, Kate, JetBrains IDE, coc.nvim, 그리고 모든 LSP 클라이언트.",
+
+    .@"config.title" = "에디터 플러그인과 설정 · zig-analyzer",
+    .@"config.description" = "zig-analyzer 에디터 플러그인을 설정하는 방법, 에디터에서 서버를 구성하는 방법, zig-analyzer.zon으로 프로젝트 설정을 공유하는 방법.",
+    .@"config.og_title" = "zig-analyzer: 에디터 플러그인과 설정",
+    .@"config.og_description" = "에디터 플러그인을 설정하고 zig-analyzer를 에디터별로, 또는 zig-analyzer.zon으로 프로젝트별로 구성합니다.",
+    .@"config.toc" = "이 페이지의 내용",
+    .@"config.tabs" = "에디터",
+    .@"config.lead" = "에디터용 플러그인을 설정한 뒤 서버를 구성하세요. 나만을 위해서는 에디터에서, 프로젝트의 모든 사람을 위해서는 <code>zig-analyzer.zon</code>에서 설정합니다.",
+    .@"config.h1" = "에디터 플러그인과 설정",
+
+    .@"config.plugins.title" = "플러그인",
+
+    .@"config.settings.title" = "에디터 설정",
+
+    .@"config.options.title" = "모든 옵션",
+
+    .@"config.troubleshooting.title" = "문제 해결",
+
+    .@"config.other.tab" = "기타 에디터",
+
+    .@"config.plugins.p1" = "모든 플러그인은 <code>.zig</code>와 <code>.zon</code> 파일에 대해 서버를 시작하며, <code>PATH</code>(또는 <code>zig.path</code> 설정)에 Zig 0.17.0 또는 0.17.1이 있어야 합니다. VS Code, Neovim, Vim, Emacs 플러그인은 설치 명령을 실행할 때만 서버 릴리스를 설치하고, Zed는 스스로 내려받습니다. 모두 먼저 릴리스의 minisign 서명과 SHA-256을 확인합니다.",
+
+    .@"config.h.install" = "설치",
+    .@"config.h.server" = "서버",
+    .@"config.h.settings" = "설정",
+    .@"config.h.commands" = "명령",
+
+    .@"config.vscode.p1" =
+    \\확장 보기에서 <code>zig-analyzer</code>를 검색하세요. <a href="https://marketplace.visualstudio.com/items?itemName=jinzhongjia.zig-analyzer">Visual Studio Marketplace</a> 또는 <a href="https://open-vsx.org/extension/jinzhongjia/zig-analyzer">Open VSX</a>(VSCodium, Cursor)에 있습니다. 그다음 명령 팔레트에서 <strong>zig-analyzer: Install Server</strong>를 실행합니다.
+    ,
+    .@"config.vscode.p2" = "확장은 <code>zig-analyzer.server.path</code>가 설정되어 있으면 그것을, 없으면 <strong>Install Server</strong>로 설치한 릴리스를, 그것도 없으면 <code>PATH</code>의 <code>zig-analyzer</code>를 실행합니다. 하루에 한 번 새 릴리스를 확인하고 설치를 제안합니다(<code>zig-analyzer.server.checkUpdates</code>로 끌 수 있습니다).",
+    .@"config.vscode.p3" = "서버 옵션은 <code>zig-analyzer.</code> 아래의 VS Code 설정이며, 옵션마다 하나씩 있습니다. 직접 설정한 항목만 서버로 보내집니다.",
+    .@"config.vscode.p4" = "확장 자체의 설정: <code>zig-analyzer.server.path</code>, <code>server.extraEnv</code>, <code>server.checkUpdates</code>, <code>trace.server</code>(LSP 메시지를 출력 채널에 기록), <code>debug.adapter</code>.",
+    .@"config.vscode.p5" = "상태 표시줄의 <code>zig-analyzer</code> 항목을 클릭하거나 명령 팔레트를 사용하세요: <strong>Restart Server</strong>, <strong>Install Server</strong>, <strong>Reload Workspace</strong>(<code>build.zig</code> 다시 실행), <strong>Run</strong>, <strong>Debug</strong>, 그리고 <strong>Show Server Status</strong>, <strong>File Status</strong>, <strong>Syntax Tree</strong>, <strong>Module Graph</strong>, <strong>Packages</strong>. 열린 파일의 테스트는 테스트 보기에 나타납니다.",
+    .@"config.vscode.p6" =
+    \\Zig 확장(<code>ziglang.vscode-zig</code>)은 필요하지 않습니다. 둘 다 켜면 ZLS도 실행되고 둘 다 Zig 파일을 포매팅하므로 Zig 확장을 끄세요. <a href="https://github.com/jinzhongjia/zig-analyzer/tree/main/editors/vscode">확장 README →</a>
+    ,
+
+    .@"config.zed.p1" = "Zed의 확장 페이지(<code>zed: extensions</code>)에서 <strong>Zig</strong> 확장(문법, 하이라이트, 파일 형식)과 <strong>zig-analyzer</strong> 확장을 모두 설치하세요.",
+    .@"config.zed.p2" =
+    \\확장은 <code>lsp.zig-analyzer.binary.path</code>가 설정되어 있으면 그것을, 없으면 <code>PATH</code>의 <code>zig-analyzer</code>를, 그것도 없으면 내려받아 확인한 릴리스를 시작합니다. <code>download</code> 설정으로 릴리스를 고르거나(<code>{ "version": "v0.5.0", "optimize": "ReleaseFast" }</code>) <code>false</code>로 내려받기를 끕니다. 묻지 않고 서버를 업데이트하는 통합은 Zed뿐이므로, 이를 피하려면 버전을 고정하세요.
+    ,
+    .@"config.zed.p3" =
+    \\zig-analyzer를 맨 앞에 두고 ZLS를 끄세요. 서버 옵션은 <code>lsp.zig-analyzer.settings</code>에 넣습니다. <code>"semantic_tokens": "combined"</code>는 Zed의 하이라이트를 유지하면서 서버의 토큰을 더하며, 서버의 <code>semantic_tokens.mode = .partial</code>과 짝을 이룹니다.
+    ,
+    .@"config.zed.p4" =
+    \\설정은 시작할 때와 바뀔 때마다 전송됩니다. <code>editor: restart language server</code>로 서버를 다시 시작합니다. <a href="https://github.com/jinzhongjia/zig-analyzer/tree/main/editors/zed">확장 README →</a>
+    ,
+
+    .@"config.nvim.p1" = "Neovim 0.12+. 내장 <code>vim.pack</code> 사용:",
+    .@"config.nvim.p2" = "또는 lazy.nvim 사용. <code>opts</code>는 <code>setup()</code>에 전달됩니다:",
+    .@"config.nvim.p3" = "<code>:ZigAnalyzer install</code>은 최신 릴리스를 설치하고(<code>:ZigAnalyzer install v0.5.0 ReleaseFast</code>로 지정) 실행 중인 서버를 다시 시작합니다. <code>curl</code>과 <code>tar</code>가 필요합니다. 플러그인은 <code>setup()</code>의 <code>cmd</code>가 설정되어 있으면 그것을, 없으면 설치된 릴리스를, 그것도 없으면 <code>PATH</code>의 <code>zig-analyzer</code>를 실행합니다. 새 릴리스는 세션마다 한 번 알려 줍니다(<code>check_updates = false</code>로 끌 수 있습니다).",
+    .@"config.nvim.p4" = "<code>setup()</code>은 <code>vim.lsp.Config</code>의 모든 필드를 받습니다. 서버 옵션은 Lua 테이블로 <code>settings</code>에 넣습니다:",
+    .@"config.nvim.p5" =
+    \\<code>:ZigAnalyzer status</code>, <code>fileStatus</code>, <code>syntaxTree</code>, <code>moduleGraph</code>, <code>reloadWorkspace</code>, <code>restart</code>, <code>install</code>, <code>checkUpdates</code>. <code>:help zig-analyzer</code>와 <code>:checkhealth zig-analyzer</code>를 참고하세요. <a href="https://github.com/jinzhongjia/zig-analyzer.nvim">플러그인 저장소 →</a>
+    ,
+
+    .@"config.vim.p1" =
+    \\플러그인을 <a href="https://github.com/yegappan/lsp">yegappan/lsp</a>(Vim 9) 또는 <a href="https://github.com/prabirshrestha/vim-lsp">vim-lsp</a>와 함께 설치하세요. 로드된 쪽에 서버를 등록합니다. vim-plug 사용:
+    ,
+    .@"config.vim.p2" = "<code>:ZigAnalyzer install</code>은 최신 릴리스를 설치하고(<code>:ZigAnalyzer install v0.5.0 ReleaseFast</code>로 지정) 실행 중인 서버를 다시 시작합니다. <code>curl</code>, <code>tar</code>, 그리고 <code>sha256sum</code> 또는 <code>shasum</code>이 필요하며, <code>minisign</code>이 설치되어 있으면 서명도 확인합니다. 플러그인은 <code>g:zig_analyzer_cmd</code>가 설정되어 있으면 그것을, 없으면 설치된 릴리스를, 그것도 없으면 <code>PATH</code>의 <code>zig-analyzer</code>를 실행합니다. <code>g:zig_analyzer_check_updates = 0</code>으로 업데이트 확인을 끕니다.",
+    .@"config.vim.p3" =
+    \\설정과 <code>:ZigAnalyzer</code> 하위 명령은 <code>:help zig_analyzer</code>를 참고하세요. <a href="https://github.com/jinzhongjia/zig-analyzer.vim">플러그인 저장소 →</a>
+    ,
+
+    .@"config.emacs.p1" =
+    \\Emacs 29.1+와 <a href="https://melpa.org/#/zig-mode"><code>zig-mode</code></a> 또는 <a href="https://melpa.org/#/zig-ts-mode"><code>zig-ts-mode</code></a>. 패키지는 내장 Eglot에 서버를 등록하고 Zig 버퍼에서 시작합니다:
+    ,
+    .@"config.emacs.p2" = "<strong>M-x zig-analyzer-install-server</strong>는 릴리스를 설치합니다(<code>minisign</code>, <code>curl</code>, <code>tar</code> 필요). 패키지는 <code>zig-analyzer-executable</code>이 설정되어 있으면 그것을, 없으면 설치된 릴리스를, 그것도 없으면 <code>PATH</code>의 <code>zig-analyzer</code>를 사용합니다.",
+    .@"config.emacs.p3" = "<code>zig-analyzer-settings</code>는 plist입니다. 배열은 벡터로, false는 <code>:json-false</code>로 씁니다. <code>zig-analyzer-mode</code>보다 먼저 설정하거나, 바꾼 뒤 <code>M-x zig-analyzer-restart</code>를 실행하세요.",
+    .@"config.emacs.p4" =
+    \\<code>M-x zig-analyzer-status</code>, <code>zig-analyzer-file-status</code>, <code>zig-analyzer-syntax-tree</code>, <code>zig-analyzer-module-graph</code>, <code>zig-analyzer-reload-workspace</code>, <code>zig-analyzer-restart</code>, <code>zig-analyzer-show-log</code>. <a href="https://github.com/jinzhongjia/zig-analyzer.el">패키지 저장소 →</a>
+    ,
+
+    .@"config.other.p1" = "어떤 LSP 클라이언트든 플러그인 없이 동작합니다. <code>zig-analyzer</code>를 인수 없이 stdio로 시작하고, <code>.zig</code>와 <code>.zon</code> 파일에 연결하고, <code>build.zig</code> 또는 <code>.git</code>이 있는 가장 가까운 디렉터리를 루트로 쓰고, 서버가 하나만 실행되도록 ZLS를 끄세요. 설정은 <code>initializationOptions</code>나 <code>workspace/configuration</code>의 <code>zig-analyzer</code> 섹션에 넣습니다. 예를 들어 Helix:",
+    .@"config.other.p2" =
+    \\Helix, Sublime Text, Kate, JetBrains IDE(LSP4IJ), coc.nvim, 그리고 순정 Neovim이나 Eglot 설정은 <a href="https://github.com/jinzhongjia/zig-analyzer/blob/main/docs/editors.md">docs/editors.md →</a>에 있습니다.
+    ,
+
+    .@"config.h.from_the_reference_file_to_your_editor" = "참조 파일에서 에디터로",
+    .@"config.h.how_the_server_receives_them" = "서버가 설정을 받는 방식",
+
+    .@"config.settings.p1" =
+    \\서버는 두 곳에서 설정을 읽습니다. 나를 위한 에디터, 그리고 모두를 위한 프로젝트의 <code>zig-analyzer.zon</code>입니다. 둘 다 <a href="https://github.com/jinzhongjia/zig-analyzer/blob/main/zig-analyzer.default.zon"><code>zig-analyzer.default.zon</code></a>과 같은 구조이며, 이 참조 파일에는 모든 옵션과 기본값, 하는 일이 나와 있습니다.
+    ,
+    .@"config.settings.p2" =
+    \\참조 파일은 ZON으로 작성되어 있습니다. 에디터는 같은 구조를 JSON으로 보냅니다. 중첩된 구조체는 객체가, 리스트는 배열이, <code>.partial</code> 같은 열거형 리터럴은 문자열 <code>"partial"</code>이 됩니다. 생략한 옵션은 기본값을 유지합니다.
+    ,
+    .@"config.settings.li1" =
+    \\시작할 때는 <code>initializationOptions</code>로, 이후에는 <code>workspace/configuration</code>과 <code>workspace/didChangeConfiguration</code>의 <code>zig-analyzer</code> 섹션으로 받습니다. 둘 다 바깥쪽 <code>"zig-analyzer"</code> 래퍼도 허용합니다.
+    ,
+    .@"config.settings.li2" = "나중에 도착한 설정이 현재 설정을 대체합니다. 빌드가 사용하는 설정(예: <code>build.args</code>)을 바꾸면 프로젝트가 다시 시작되며, <code>zig.path</code>는 서버를 다시 시작한 뒤 적용됩니다.",
+    .@"config.settings.li3" = "알 수 없는 옵션이나 타입이 틀린 값은 경고로 보고됩니다. 그 옵션은 기본값을 유지하고 나머지는 그대로 적용됩니다.",
+
+    .@"config.h.create_it" = "만들기",
+    .@"config.h.how_it_is_used" = "적용 방식",
+
+    .@"config.project.p1" = "프로젝트는 설정을 커밋할 수 있으므로, 어떤 에디터를 쓰든 모두가 같은 빌드 인수, 진단, 검사를 얻습니다.",
+    .@"config.project.li1" =
+    \\저장소에서 <a href="https://github.com/jinzhongjia/zig-analyzer/blob/main/zig-analyzer.default.zon"><code>zig-analyzer.default.zon</code></a>을 복사하거나 빈 파일로 시작하세요.
+    ,
+    .@"config.project.li2" = "프로젝트 루트(<code>build.zig</code>가 있는 디렉터리)에 <code>zig-analyzer.zon</code>으로 저장하세요. 중첩된 프로젝트(자체 <code>build.zig</code>가 있는 예제 등)는 자기 파일을 읽습니다.",
+    .@"config.project.li3" = "프로젝트에 필요한 옵션만 남기고 커밋하세요.",
+    .@"config.project.li4" = "<strong><code>zig-analyzer.default.zon</code>은 참조 파일이지 설정 파일이 아닙니다.</strong> 서버는 디스크에서 이 파일을 읽지 않으며, <code>zig-analyzer.zon</code>에서의 자동 완성과 호버를 위해 같은 내용을 바이너리에 내장하고 있습니다. 효과가 있는 것은 프로젝트 루트에 있는 <code>zig-analyzer.zon</code>이라는 이름의 파일뿐입니다.",
+    .@"config.project.li5" = "<strong>파일이 우선합니다.</strong> <code>zig-analyzer.zon</code>에 적은 모든 옵션은 각 팀원 에디터의 같은 옵션보다 우선합니다. 파일에 없는 옵션은 에디터에서 가져옵니다. 따라서 참조 파일 전체를 복사하면 모든 프로젝트 옵션이 기본값으로 고정되므로, 바꾸는 것만 남겨야 합니다.",
+    .@"config.project.li6" = "<strong>프로젝트 옵션만.</strong> 참조 파일에 필드로 적힌 옵션을 설정할 수 있습니다: <code>build.args</code>, <code>diagnostics.steps</code>, <code>diagnostics.compiler</code>, <code>imports</code>, <code>naming</code>, <code>unused</code>, <code>lint</code>. <em>editor only</em>로 표시된 주석 속 옵션(<code>zig</code>, <code>inlay_hints</code>, <code>hover</code>, <code>log</code> 등)은 개인 설정이므로, 여기에 적으면 보고되고 무시되며 파일의 나머지는 그대로 적용됩니다.",
+    .@"config.project.li7" = "<strong>경로는 프로젝트 루트 기준입니다.</strong> <code>naming.exclude</code> 패턴은 <code>zig-analyzer.zon</code>이 있는 디렉터리에서 시작하는 <code>/</code> 구분 경로입니다(에디터 설정에서는 작업 공간 루트 기준).",
+    .@"config.project.li8" = "<strong>저장하면 적용됩니다.</strong> 파일을 저장하거나 디스크에서 바뀌면(예: <code>git pull</code>) 새 설정으로 프로젝트가 다시 시작됩니다. 새 빌드가 끝날 때까지 이전 결과가 유지됩니다.",
+    .@"config.project.li9" = "<strong>오류가 있으면 파일 전체가 무시됩니다.</strong> 문법 오류, 잘못된 타입, 알 수 없는 옵션은 해당 위치와 경고로 표시되고, 고칠 때까지 파일 전체가 무시되므로 오타 때문에 설정이 절반만 적용되는 일은 없습니다.",
+    .@"config.project.li10" = "<strong>에디터가 도와줍니다.</strong> <code>zig-analyzer.zon</code>에서 자동 완성은 설정할 수 있는 옵션과 열거형 값을 제시하고, 호버는 참조 파일에 있는 각 옵션의 설명을 보여 줍니다.",
+
+    .@"config.options.p1" =
+    \\<code>zig-analyzer.default.zon</code>의 요약입니다. 전체 설명과 예시는 이 파일에 있습니다. <span class="scope project">프로젝트</span> 옵션은 에디터와 <code>zig-analyzer.zon</code>에서, <span class="scope">에디터</span> 옵션은 에디터에서만 설정할 수 있습니다.
+    ,
+
+    .@"config.trouble.li1" = "<strong>설정이 적용되지 않습니다.</strong> 프로젝트의 <code>zig-analyzer.zon</code>이 그 설정을 하고 있는지 확인하세요. 파일이 에디터보다 우선합니다. 오류가 있으면 파일 전체가 무시되므로 파일에 오류가 없는지도 확인하세요.",
+    .@"config.trouble.li2" = "<strong>컴파일러 진단이 없습니다.</strong> <code>zig version</code>을 실행하세요. 프로젝트에는 0.17.0 또는 0.17.1이 필요합니다. 컴파일 단계와 테스트에 의존하는 <code>check</code> 단계를 <code>build.zig</code>에 추가하거나 <code>diagnostics.steps</code>를 설정하세요.",
+    .@"config.trouble.li3" = "<strong>서버가 두 개 실행됩니다.</strong> ZLS와 zig-analyzer 모두 진단과 포매팅을 제공합니다. 에디터나 다른 Zig 확장에서 ZLS를 끄세요.",
+    .@"config.trouble.li4" = "<strong>그 밖의 문제.</strong> <code>log.level</code>을 <code>.debug</code>로, <code>log.file</code>을 경로로 설정하고, 플러그인의 상태 명령으로 서버가 프로젝트와 파일에 대해 알고 있는 내용을 확인하세요.",
+
+    .@"config.scope.editor" = "에디터",
+    .@"config.scope.project" = "프로젝트",
+
+    .@"config.settings.where" = "위치",
+
+    .@"config.options.option" = "옵션",
+    .@"config.options.default" = "기본값",
+    .@"config.options.scope" = "범위",
+    .@"config.options.what" = "하는 일",
+
+    .@"config.settings.option" =
+    \\옵션 <code>.build = .{ .args = .{"-Dfoo"} }</code>
+    ,
+    .@"config.settings.json" = "JSON(모든 LSP 클라이언트)",
+    .@"config.settings.helix" =
+    \\<code>[language-server.zig-analyzer.config]</code> 안의 <code>build.args = ["-Dfoo"]</code>
+    ,
+
+    .@"config.options.group1" = "<code>zig</code>: Zig 설치",
+    .@"config.options.group2" = "<code>build</code>: 프로젝트를 빌드하는 방식",
+    .@"config.options.group3" = "<code>imports</code>: 임포트 정리와 자동 임포트",
+    .@"config.options.group4" = "<code>naming</code>, <code>unused</code>, <code>lint</code>: 선택형 힌트",
+    .@"config.options.group5" = "성능과 환경",
+    .@"config.options.default.zig_path" = "<code>PATH</code>에서",
+    .@"config.options.zig_path" = "<code>zig</code> 실행 파일, 0.17.0 또는 0.17.1. 다시 시작한 뒤 적용됩니다.",
+    .@"config.options.default.zig_lib_path" = "<code>zig env</code>에서",
+    .@"config.options.zig_lib_path" = "<code>std/std.zig</code>를 포함하는 lib 디렉터리.",
+    .@"config.options.zig_global_cache_path" = "전역 캐시 디렉터리.",
+    .@"config.options.default.zig_builtin_path" = "네이티브 타깃",
+    .@"config.options.zig_builtin_path" =
+    \\어떤 프로젝트에도 속하지 않는 파일의 <code>@import("builtin")</code>.
+    ,
+    .@"config.options.build_enable" = "빌드 시스템으로 프로젝트를 불러옵니다. <code>false</code>면 모든 곳에서 단일 파일 모드를 사용합니다.",
+    .@"config.options.build_args" = "<code>zig build</code>에 넘길 추가 인수(예: <code>-Dtarget=...</code>).",
+    .@"config.options.build_sub_projects" = "불러온 프로젝트에 <code>.path</code>로 의존하는 하위 프로젝트(예: 라이브러리의 예제)도 불러옵니다.",
+    .@"config.options.diagnostics_steps" = "컴파일러 진단에 쓸 빌드 단계. 비어 있으면 <code>check</code>가 있으면 그것을, 없으면 기본 단계를 씁니다.",
+    .@"config.options.diagnostics_compiler" = "저장할 때 컴파일러를 실행합니다. <code>false</code>면 실시간 진단(문법과 AstGen)만 남습니다.",
+    .@"config.options.diagnostics_inactive_code" = "현재 빌드 구성에서 컴파일되지 않는 코드를 비활성으로 표시합니다.",
+    .@"config.options.diagnostics_debounce_ms" = "편집이 멈춘 뒤 실시간 진단을 실행하기까지의 밀리초.",
+    .@"config.options.types" = "타입이 명시되지 않은 지역 변수, 캡처, 초기화식 안의 필드의 타입.",
+    .@"config.options.anonymous_containers" = "익명 컨테이너를 가진 타입도 표시합니다.",
+    .@"config.options.parameters" = "호출 인수, 그리고 <code>@memcpy</code> 같은 내장 함수의 인수에 붙는 매개변수 이름.",
+    .@"config.options.exclude_single_argument" = "인수가 하나인 호출에는 매개변수 이름을 표시하지 않습니다.",
+    .@"config.options.hide_redundant_param_names" = "인수가 이미 그 이름을 가진 경우 매개변수 이름을 숨깁니다.",
+    .@"config.options.max_length" = "더 긴 타입 힌트를 <code>…</code>로 자릅니다. <code>0</code>이면 자르지 않습니다.",
+    .@"config.options.semantic_tokens_mode" = "<code>.partial</code>은 이름 해석이 필요한 토큰만 보내고 나머지는 에디터의 하이라이트에 맡깁니다.",
+    .@"config.options.semantic_tokens_global_var" = "컨테이너 수준의 <code>var</code>에 <code>global</code> 수식자를 붙입니다.",
+    .@"config.options.hover_layout" = "타입의 크기, 정렬, 필드 오프셋을 표시합니다.",
+    .@"config.options.hover_instances" = "제네릭 코드에서 <code>.full</code>은 인스턴스 수 대신 각 인스턴스의 선언을 표시합니다.",
+    .@"config.options.hover_fqn" = "컴파일러의 정규화된 전체 이름도 표시합니다.",
+    .@"config.options.auto_import" = "아직 임포트하지 않은 선언을 제안하고 임포트를 추가합니다.",
+    .@"config.options.max_auto_imports" = "범위 안의 이름 외에 제안할 후보의 최대 개수. <code>0</code>이면 제한이 없습니다.",
+    .@"config.options.snippets" = "문과 선언 스니펫, 함수를 호출 형태로 완성, 인수마다 하나의 자리 표시자.",
+    .@"config.options.imports_derived" = "<code>const Allocator = std.mem.Allocator;</code>가 들어갈 곳: 해당 임포트 바로 뒤, 또는 <code>.separate</code>면 마지막 그룹.",
+    .@"config.options.imports_sort" = "그룹 안의 순서: 임포트 대상 기준, 또는 <code>.name</code>이면 선언 이름 기준.",
+    .@"config.options.naming_enable" = "Zig 스타일 가이드를 따르지 않는 이름을 힌트로 알리고 이름 바꾸기 수정을 제공합니다.",
+    .@"config.options.naming_ignore" = "건너뛸 이름과 파일. <code>*</code>는 임의의 문자와 일치합니다.",
+    .@"config.options.default.naming_rules" = "모두 <code>true</code>",
+    .@"config.options.unused_enable" = "같은 파일의 어떤 코드도 사용하지 않는 비공개 선언을 힌트로 알립니다.",
+    .@"config.options.lint_enable" = "컴파일은 되지만 효과가 없거나 결과가 상수인 코드를 힌트로 알립니다.",
+    .@"config.options.sema_callsite_seeding" = "제네릭 함수 본문을 호출 위치의 인스턴스로 추론합니다.",
+    .@"config.options.sema_wait_for_project" = "요청이 프로젝트 로딩을 기다리게 하여 모든 응답이 완전하도록 합니다.",
+    .@"config.options.sema_max_intern_pool_mb" = "캐시된 타입 정보가 이 크기를 넘으면 버립니다. <code>0</code>이면 버리지 않습니다.",
+    .@"config.options.cache_capacity" = "캐시의 메모리 한도. 메모리와 시간을 맞바꿀 뿐 결과는 바뀌지 않습니다.",
+    .@"config.options.workspace_symbol_dependencies" = "의존성의 심볼도 나열합니다.",
+    .@"config.options.workspace_symbol_limit" = "쿼리마다 반환할 심볼의 최대 개수. <code>0</code>이면 제한이 없습니다.",
+    .@"config.options.files_watcher" = "디스크의 변경을 감지하는 쪽: <code>.auto</code>, <code>.client</code>, <code>.server</code>.",
+    .@"config.options.default.log_level" = "<code>.info</code>, stderr",
+    .@"config.options.log_level" = "로그 수준, 그리고 로그를 덧붙일 파일.",
+    .@"config.options.log_slow_request_ms" = "이보다 느린 요청의 쿼리 내역을 기록합니다. <code>0</code>이면 끕니다.",
+}

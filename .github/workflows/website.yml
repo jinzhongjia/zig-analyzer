@@ -1,6 +1,7 @@
 name: Website
 
-# Deploys website/ to zig-analyzer.dev as configured in wrangler.jsonc. The site has no build step.
+# Builds website/ with `zig build website` (run by wrangler) and deploys zig-out/website to
+# zig-analyzer.dev as configured in wrangler.jsonc.
 #
 # - Pushes to main deploy the production version.
 # - Pull requests from this repository upload a preview version that leaves production unchanged,
@@ -17,11 +18,13 @@ on:
     branches: [main]
     paths:
       - website/**
+      - tools/website.zig
       - wrangler.jsonc
       - .github/workflows/website.yml
   pull_request:
     paths:
       - website/**
+      - tools/website.zig
       - wrangler.jsonc
       - .github/workflows/website.yml
   workflow_dispatch:
@@ -34,6 +37,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
+  ZIG_VERSION: 0.17.1
   WRANGLER_VERSION: 4.164.0
   WRANGLER_SEND_METRICS: "false"
 
@@ -50,6 +54,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: ${{ env.ZIG_VERSION }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: lts/*
@@ -71,6 +78,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: ${{ env.ZIG_VERSION }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: lts/*
@@ -101,6 +111,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: ${{ env.ZIG_VERSION }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: lts/*
