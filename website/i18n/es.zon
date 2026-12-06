@@ -16,21 +16,20 @@
     .@"nav.features" = "Funciones",
     .@"nav.install" = "Instalación",
     .@"nav.editors" = "Editores",
-    .@"nav.zig_lsp" = "Zig LSP",
     .@"nav.configuration" = "Configuración",
     .@"nav.changelog" = "Cambios",
 
     .@"footer.license" = "Licencia MIT",
     .@"footer.affiliation" = "Sin relación con la Zig Software Foundation.",
 
-    .@"home.title" = "Zig LSP: un servidor de lenguaje para Zig · zig-analyzer",
-    .@"home.description" = "zig-analyzer es un Zig LSP: un servidor de lenguaje para Zig, construido sobre un motor de consultas incremental. Diagnósticos del propio Zig, evaluación de comptime, integración con el sistema de compilación, navegación, autocompletado y refactorización.",
-    .@"home.og_title" = "Zig LSP: un servidor de lenguaje para Zig",
+    .@"home.title" = "zig-analyzer: un servidor de lenguaje (LSP) para Zig",
+    .@"home.description" = "Un servidor de lenguaje (LSP) para Zig, construido sobre un motor de consultas incremental. Diagnósticos del propio Zig, evaluación de comptime, integración con el sistema de compilación, navegación, autocompletado y refactorización.",
+    .@"home.og_title" = "zig-analyzer: un servidor de lenguaje para Zig",
     .@"home.og_description" = "Un servidor de lenguaje para Zig, construido sobre un motor de consultas incremental.",
     .@"home.ld_description" = "Un servidor de lenguaje (LSP) para Zig, construido sobre un motor de consultas incremental.",
     .@"home.eyebrow" = "Para Zig 0.17 · Última versión →",
     .@"home.h1" =
-    \\Zig LSP:<br>un servidor de lenguaje para <span class="accent">Zig</span>.
+    \\Un servidor de lenguaje<br>para <span class="accent">Zig</span>.
     ,
     .@"home.lead" = "Construido sobre un motor de consultas incremental. Los errores vienen solo del propio Zig, comptime se evalúa y el modelo del proyecto proviene del sistema de compilación oficial.",
     .@"home.get_started" = "Empezar",

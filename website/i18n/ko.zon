@@ -16,21 +16,20 @@
     .@"nav.features" = "기능",
     .@"nav.install" = "설치",
     .@"nav.editors" = "에디터",
-    .@"nav.zig_lsp" = "Zig LSP",
     .@"nav.configuration" = "설정",
     .@"nav.changelog" = "변경 내역",
 
     .@"footer.license" = "MIT 라이선스",
     .@"footer.affiliation" = "Zig Software Foundation과 관련이 없습니다.",
 
-    .@"home.title" = "Zig LSP: Zig 언어 서버 · zig-analyzer",
-    .@"home.description" = "zig-analyzer는 Zig LSP, 즉 Zig 언어 서버입니다. 증분 쿼리 엔진 위에 만들었으며, Zig 자체에서 나오는 진단, comptime 평가, 빌드 시스템 통합, 탐색, 자동 완성, 리팩터링을 제공합니다.",
-    .@"home.og_title" = "Zig LSP: Zig 언어 서버",
+    .@"home.title" = "zig-analyzer: Zig 언어 서버(LSP)",
+    .@"home.description" = "증분 쿼리 엔진 위에 만든 Zig 언어 서버(LSP). Zig 자체에서 나오는 진단, comptime 평가, 빌드 시스템 통합, 탐색, 자동 완성, 리팩터링.",
+    .@"home.og_title" = "zig-analyzer: Zig 언어 서버",
     .@"home.og_description" = "증분 쿼리 엔진 위에 만든 Zig 언어 서버.",
     .@"home.ld_description" = "증분 쿼리 엔진 위에 만든 Zig 언어 서버(LSP).",
     .@"home.eyebrow" = "Zig 0.17 지원 · 최신 릴리스 →",
     .@"home.h1" =
-    \\Zig LSP:<br><span class="accent">Zig</span>를 위한 언어 서버.
+    \\<span class="accent">Zig</span>를 위한<br>언어 서버.
     ,
     .@"home.lead" = "증분 쿼리 엔진 위에 만들었습니다. 오류는 Zig 자체에서만 나오고, comptime이 평가되며, 프로젝트 모델은 공식 빌드 시스템에서 가져옵니다.",
     .@"home.get_started" = "시작하기",

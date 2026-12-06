@@ -16,21 +16,20 @@
     .@"nav.features" = "Features",
     .@"nav.install" = "Install",
     .@"nav.editors" = "Editors",
-    .@"nav.zig_lsp" = "Zig LSP",
     .@"nav.configuration" = "Configuration",
     .@"nav.changelog" = "Changelog",
 
     .@"footer.license" = "MIT License",
     .@"footer.affiliation" = "Not affiliated with the Zig Software Foundation.",
 
-    .@"home.title" = "Zig LSP: a language server for Zig · zig-analyzer",
-    .@"home.description" = "zig-analyzer is a Zig LSP: a language server for Zig, built on an incremental query engine. Diagnostics from Zig itself, comptime evaluation, build system integration, navigation, completion, and refactoring.",
-    .@"home.og_title" = "Zig LSP: a language server for Zig",
+    .@"home.title" = "zig-analyzer: a language server (LSP) for Zig",
+    .@"home.description" = "A language server (LSP) for Zig, built on an incremental query engine. Diagnostics from Zig itself, comptime evaluation, build system integration, navigation, completion, and refactoring.",
+    .@"home.og_title" = "zig-analyzer: a language server for Zig",
     .@"home.og_description" = "A language server for Zig, built on an incremental query engine.",
     .@"home.ld_description" = "A language server (LSP) for Zig, built on an incremental query engine.",
     .@"home.eyebrow" = "For Zig 0.17 · Latest release →",
     .@"home.h1" =
-    \\Zig LSP:<br>a language server for <span class="accent">Zig</span>.
+    \\A language server<br>for <span class="accent">Zig</span>.
     ,
     .@"home.lead" = "Built on an incremental query engine. Errors come only from Zig itself, comptime is evaluated, and the project model comes from the official build system.",
     .@"home.get_started" = "Get started",

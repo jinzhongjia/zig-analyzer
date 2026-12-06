@@ -16,21 +16,20 @@
     .@"nav.features" = "機能",
     .@"nav.install" = "インストール",
     .@"nav.editors" = "エディター",
-    .@"nav.zig_lsp" = "Zig LSP",
     .@"nav.configuration" = "設定",
     .@"nav.changelog" = "変更履歴",
 
     .@"footer.license" = "MIT ライセンス",
     .@"footer.affiliation" = "Zig Software Foundation とは関係ありません。",
 
-    .@"home.title" = "Zig LSP：Zig の言語サーバー · zig-analyzer",
-    .@"home.description" = "zig-analyzer は Zig LSP、つまり Zig の言語サーバーです。インクリメンタルなクエリエンジンで構築され、Zig 自身による診断、comptime の評価、ビルドシステムとの統合、ナビゲーション、補完、リファクタリングを提供します。",
-    .@"home.og_title" = "Zig LSP：Zig の言語サーバー",
+    .@"home.title" = "zig-analyzer：Zig の言語サーバー（LSP）",
+    .@"home.description" = "インクリメンタルなクエリエンジンで構築された Zig の言語サーバー（LSP）。Zig 自身による診断、comptime の評価、ビルドシステムとの統合、ナビゲーション、補完、リファクタリング。",
+    .@"home.og_title" = "zig-analyzer：Zig の言語サーバー",
     .@"home.og_description" = "インクリメンタルなクエリエンジンで構築された Zig の言語サーバー。",
     .@"home.ld_description" = "インクリメンタルなクエリエンジンで構築された Zig の言語サーバー（LSP）。",
     .@"home.eyebrow" = "Zig 0.17 対応 · 最新リリース →",
     .@"home.h1" =
-    \\Zig LSP：<br><span class="accent">Zig</span> の言語サーバー。
+    \\<span class="accent">Zig</span> の<br>言語サーバー。
     ,
     .@"home.lead" = "インクリメンタルなクエリエンジンで構築。エラーは Zig 自身からのみ報告され、comptime は評価され、プロジェクトモデルは公式のビルドシステムから得られます。",
     .@"home.get_started" = "はじめる",
