@@ -5,7 +5,9 @@
 //!
 //! - `pages/<name>.html` are page templates. Each is written once per language: the default
 //!   language at `<name>.html`, the others at `<path>/<name>.html`. Cloudflare serves them without
-//!   the extension, and `index` as the directory (`/`, `/zh-cn/configuration`).
+//!   the extension, and `index` as the directory (`/`, `/zh-cn/configuration`). A page named
+//!   `<name>.en.html` is written only in the default language, for content that has no
+//!   translation: it has no alternates, and its language menu links to each language's home page.
 //! - `i18n/languages.zon` lists the languages, the default first; `i18n/<code>.zon` holds the
 //!   strings of each, a struct of string fields. Every language has exactly the keys of the default
 //!   language, and every key is used by a template, so a missing, renamed, or leftover translation
@@ -47,6 +49,8 @@ pub const Page = struct {
     /// File name without `.html`
     name: []const u8,
     template: []const u8,
+    /// Written only in the default language, with no translated copies
+    default_only: bool = false,
 };
 
 pub const Site = struct {
@@ -84,6 +88,7 @@ pub fn main(init: std.process.Init) !u8 {
 
     for (site.languages, 0..) |lang, l| {
         for (site.pages) |page| {
+            if (page.default_only and l != 0) continue;
             var w: Io.Writer.Allocating = .init(arena);
             expand(&w.writer, diag, site, page, l) catch |err| switch (err) {
                 error.BadTemplate => return 1,
@@ -159,10 +164,13 @@ fn load(io: Io, arena: Allocator, diag: *Io.Writer, dir: Io.Dir) !Site {
     var it = pages_dir.iterate();
     while (try it.next(io)) |entry| {
         if (entry.kind != .file) continue;
-        const name = std.mem.cutSuffix(u8, entry.name, ".html") orelse continue;
+        const stem = std.mem.cutSuffix(u8, entry.name, ".html") orelse continue;
+        const default_only = std.mem.endsWith(u8, stem, ".en");
+        const name = if (default_only) stem[0 .. stem.len - ".en".len] else stem;
         try pages.append(arena, .{
             .name = try arena.dupe(u8, name),
             .template = try pages_dir.readFileAlloc(io, entry.name, arena, .unlimited),
+            .default_only = default_only,
         });
     }
     // `index` first, then by name, so that the sitemap starts with the home page
@@ -174,6 +182,11 @@ fn load(io: Io, arena: Allocator, diag: *Io.Writer, dir: Io.Dir) !Site {
             return std.mem.lessThan(u8, a.name, b.name);
         }
     }.lessThan);
+    // `x.html` and `x.en.html` would both write `x.html`
+    for (pages.items[1..], 1..) |page, i| if (std.mem.eql(u8, page.name, pages.items[i - 1].name)) {
+        try diag.print("pages: {s}.html appears twice, once as a translated page and once as an English-only page\n", .{page.name});
+        return error.Invalid;
+    };
 
     return .{ .languages = languages, .strings = strings, .pages = pages.items };
 }
@@ -322,27 +335,32 @@ pub fn expand(w: *Io.Writer, diag: *Io.Writer, site: Site, page: Page, l: usize)
                 try w.writeAll(site_url);
                 try pagePath(w, lang, page.name);
             } else if (std.mem.eql(u8, v, "alternates")) {
-                for (site.languages, 0..) |alt, i| {
-                    if (i > 0) try newline(w, indent, blank);
-                    try w.print("<link rel=\"alternate\" hreflang=\"{s}\" href=\"{s}", .{ alt.code, site_url });
-                    try pagePath(w, alt, page.name);
-                    try w.writeAll("\">");
-                }
-                try newline(w, indent, blank);
-                try w.print("<link rel=\"alternate\" hreflang=\"x-default\" href=\"{s}", .{site_url});
-                try pagePath(w, site.languages[0], page.name);
-                try w.writeAll("\">");
-                for (site.languages, 0..) |alt, i| if (i != l) {
+                if (!page.default_only) {
+                    for (site.languages, 0..) |alt, i| {
+                        if (i > 0) try newline(w, indent, blank);
+                        try w.print("<link rel=\"alternate\" hreflang=\"{s}\" href=\"{s}", .{ alt.code, site_url });
+                        try pagePath(w, alt, page.name);
+                        try w.writeAll("\">");
+                    }
                     try newline(w, indent, blank);
-                    try w.print("<meta property=\"og:locale:alternate\" content=\"{s}\">", .{alt.locale});
-                };
+                    try w.print("<link rel=\"alternate\" hreflang=\"x-default\" href=\"{s}", .{site_url});
+                    try pagePath(w, site.languages[0], page.name);
+                    try w.writeAll("\">");
+                    for (site.languages, 0..) |alt, i| if (i != l) {
+                        try newline(w, indent, blank);
+                        try w.print("<meta property=\"og:locale:alternate\" content=\"{s}\">", .{alt.locale});
+                    };
+                }
             } else if (std.mem.eql(u8, v, "languages")) {
                 for (site.languages, 0..) |alt, i| {
                     if (i > 0) try newline(w, indent, blank);
                     try w.writeAll("<li><a href=\"");
-                    try pagePath(w, alt, page.name);
+                    try pagePath(w, alt, if (page.default_only) "index" else page.name);
                     try w.print("\" hreflang=\"{s}\" lang=\"{s}\"{s}>{s}</a></li>", .{
-                        alt.code, alt.code, if (i == l) " aria-current=\"true\"" else "", alt.name,
+                        alt.code,
+                        alt.code,
+                        if (i == l and !page.default_only) " aria-current=\"true\"" else "",
+                        alt.name,
                     });
                 }
             } else {
@@ -377,7 +395,8 @@ fn newline(w: *Io.Writer, indent: []const u8, blank: bool) Io.Writer.Error!void 
     if (blank) try w.writeAll(indent);
 }
 
-/// Writes the sitemap: every page in every language, each with the links to its alternates
+/// Writes the sitemap: every page in every language, each with the links to its alternates;
+/// a page written only in the default language has no alternates
 pub fn sitemap(w: *Io.Writer, site: Site) Io.Writer.Error!void {
     try w.writeAll(
         \\<?xml version="1.0" encoding="UTF-8"?>
@@ -385,18 +404,22 @@ pub fn sitemap(w: *Io.Writer, site: Site) Io.Writer.Error!void {
         \\
     );
     for (site.pages) |page| {
-        for (site.languages) |lang| {
+        for (site.languages, 0..) |lang, l| {
+            if (page.default_only and l != 0) continue;
             try w.print("  <url>\n    <loc>{s}", .{site_url});
             try pagePath(w, lang, page.name);
             try w.writeAll("</loc>\n");
-            for (site.languages) |alt| {
-                try w.print("    <xhtml:link rel=\"alternate\" hreflang=\"{s}\" href=\"{s}", .{ alt.code, site_url });
-                try pagePath(w, alt, page.name);
+            if (!page.default_only) {
+                for (site.languages) |alt| {
+                    try w.print("    <xhtml:link rel=\"alternate\" hreflang=\"{s}\" href=\"{s}", .{ alt.code, site_url });
+                    try pagePath(w, alt, page.name);
+                    try w.writeAll("\"/>\n");
+                }
+                try w.print("    <xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"{s}", .{site_url});
+                try pagePath(w, site.languages[0], page.name);
                 try w.writeAll("\"/>\n");
             }
-            try w.print("    <xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"{s}", .{site_url});
-            try pagePath(w, site.languages[0], page.name);
-            try w.writeAll("\"/>\n  </url>\n");
+            try w.writeAll("  </url>\n");
         }
     }
     try w.writeAll("</urlset>\n");
@@ -461,6 +484,37 @@ test expand {
     try std.testing.expectError(error.BadTemplate, expand(&out.writer, &discard.writer, .{ .languages = &test_languages, .strings = &bad, .pages = &.{page} }, page, 0));
 }
 
+test "expand a page written only in the default language" {
+    var arena_state: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer arena_state.deinit();
+    const arena = arena_state.allocator();
+    var discard_buf: [64]u8 = undefined;
+    var discard: Io.Writer.Discarding = .init(&discard_buf);
+    const strings = [_]Strings{
+        try testStrings(arena, ".{ .title = \"Zig LSP\" }"),
+        try testStrings(arena, ".{ .title = \"Zig LSP\" }"),
+    };
+    const page: Page = .{ .name = "zig-lsp", .default_only = true, .template =
+        \\<html lang="{{=lang}}" title="{{title|attr}}">
+        \\  {{=alternates}}
+        \\<ul>
+        \\  {{=languages}}
+        \\</ul>
+    };
+    const site: Site = .{ .languages = &test_languages, .strings = &strings, .pages = &.{page} };
+    var out: Io.Writer.Allocating = .init(arena);
+    try expand(&out.writer, &discard.writer, site, page, 0);
+    // No alternates, and the language menu links to the home page of each language
+    try std.testing.expectEqualStrings(
+        \\<html lang="en" title="Zig LSP">
+        \\  
+        \\<ul>
+        \\  <li><a href="/" hreflang="en" lang="en">English</a></li>
+        \\  <li><a href="/zh-cn/" hreflang="zh-CN" lang="zh-CN">简体中文</a></li>
+        \\</ul>
+    , out.written());
+}
+
 test checkKeys {
     var arena_state: std.heap.ArenaAllocator = .init(std.testing.allocator);
     defer arena_state.deinit();
@@ -499,7 +553,10 @@ test sitemap {
     const strings = [_]Strings{ .empty, .empty };
     var out: Io.Writer.Allocating = .init(std.testing.allocator);
     defer out.deinit();
-    try sitemap(&out.writer, .{ .languages = &test_languages, .strings = &strings, .pages = &.{.{ .name = "index", .template = "" }} });
+    try sitemap(&out.writer, .{ .languages = &test_languages, .strings = &strings, .pages = &.{
+        .{ .name = "index", .template = "" },
+        .{ .name = "zig-lsp", .template = "", .default_only = true },
+    } });
     try std.testing.expectEqualStrings(
         \\<?xml version="1.0" encoding="UTF-8"?>
         \\<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
@@ -514,6 +571,9 @@ test sitemap {
         \\    <xhtml:link rel="alternate" hreflang="en" href="https://zig-analyzer.dev/"/>
         \\    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://zig-analyzer.dev/zh-cn/"/>
         \\    <xhtml:link rel="alternate" hreflang="x-default" href="https://zig-analyzer.dev/"/>
+        \\  </url>
+        \\  <url>
+        \\    <loc>https://zig-analyzer.dev/zig-lsp</loc>
         \\  </url>
         \\</urlset>
         \\
