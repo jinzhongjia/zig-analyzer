@@ -407,11 +407,20 @@ fn fixedInt(name: []const u8) ?struct { signedness: std.builtin.Signedness, bits
     return .{ .signedness = signedness, .bits = bits };
 }
 
-/// The value of an integer literal, or of `-` applied to one. Values beyond the range are clamped,
-/// which keeps the result of comparisons with integers of up to 128 bits.
+/// The value of an integer or character literal, or of `-` applied to one. Values beyond the range
+/// are clamped, which keeps the result of comparisons with integers of up to 128 bits.
 fn literalInt(b: *const Body, e: ExprId) ?i256 {
     switch (b.expr(e)) {
         .literal => |text| {
+            if (text.len == 0) return null;
+            if (text[0] == '\'') {
+                if (text.len < 2 or text[text.len - 1] != '\'') return null;
+                return switch (std.zig.parseCharLiteral(text)) {
+                    .success => |c| c,
+                    .failure => null,
+                };
+            }
+            if (!std.ascii.isDigit(text[0])) return null;
             const value = switch (std.zig.parseNumberLiteral(text)) {
                 .int => |v| v,
                 .big_int => |base| blk: {

@@ -13657,6 +13657,27 @@ test "comptime while loops count one backward branch per iteration" {
     });
 }
 
+test "@setEvalBranchQuota with character and string literals" {
+    // Guards against passing non-numeric literals to std.zig.parseNumberLiteral, which asserts a leading digit.
+    try expectTypes(
+        \\const from_char = blk: { @setEvalBranchQuota('\u{800}'); var s: usize = 0; var i: usize = 0; while (i < 1500) : (i += 1) s += 1; break :blk s; };
+        \\fn withStringQuota() void {
+        \\    @setEvalBranchQuota("bad");
+        \\    const x = comptime 1 + 1;
+        \\    _ = x;
+        \\}
+        \\fn withCharQuota() void {
+        \\    @setEvalBranchQuota('a');
+        \\    const y = comptime 1 + 1;
+        \\    _ = y;
+        \\}
+    , &.{
+        .{ "from_char", "usize = 1500" },
+        .{ "x", "comptime_int = 2" },
+        .{ "y", "comptime_int = 2" },
+    });
+}
+
 test "function pointers are runtime values, not comptime-only" {
     // Guards against treating function pointers as comptime-only: a struct containing a function
     // pointer field (such as the vtable of `std.mem.Allocator`) is not comptime-only, calls

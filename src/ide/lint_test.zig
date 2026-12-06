@@ -179,6 +179,38 @@ test "a comparison message states the result and the type" {
     , "comparison is always true: no value of type `u8` gives another result");
 }
 
+test "comparisons with character and string literals" {
+    // Guards against passing non-numeric literals to std.zig.parseNumberLiteral, which asserts a leading digit.
+    try expectFindings(
+        \\//- /p/main.zig
+        \\pub fn f(x: u8, y: i8, s: []const u8, p: *const [3]u8) u32 {
+        \\    var c: u32 = 0;
+        \\    if (x == ' ') c += 1;
+        \\    if (' ' == x) c += 1;
+        \\    if (s[0] == ' ') c += 1;
+        \\    if (x < '~') c += 1;
+        \\    if (y == -'a') c += 1;
+        \\    if (x == '\u{100}') c += 1;
+        \\    if (x < '\u{100}') c += 1;
+        \\    if ('\u{100}' > x) c += 1;
+        \\    if (x == -'a') c += 1;
+        \\    if (p == "abc") c += 1;
+        \\    if ("abc" == p) c += 1;
+        \\    if (p ==
+        \\        \\abc
+        \\    ) c += 1;
+        \\    return c;
+        \\}
+        \\
+    ,
+        \\lint.constant_comparison: x == '\u{100}'
+        \\lint.constant_comparison: x < '\u{100}'
+        \\lint.constant_comparison: '\u{100}' > x
+        \\lint.constant_comparison: x == -'a'
+        \\
+    );
+}
+
 test "an errdefer in a function that cannot return an error never runs" {
     try expectFindings(
         \\//- /p/main.zig
