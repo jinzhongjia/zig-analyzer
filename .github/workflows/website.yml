@@ -18,13 +18,17 @@ on:
     branches: [main]
     paths:
       - website/**
+      - docs/**
       - tools/website.zig
+      - tools/markdown.zig
       - wrangler.jsonc
       - .github/workflows/website.yml
   pull_request:
     paths:
       - website/**
+      - docs/**
       - tools/website.zig
+      - tools/markdown.zig
       - wrangler.jsonc
       - .github/workflows/website.yml
   workflow_dispatch:

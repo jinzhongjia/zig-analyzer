@@ -105,7 +105,7 @@ a:hover { color: var(--accent-strong); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) a:hover { color: var(--accent); } }
 
 code { font-family: var(--mono); font-size: .9em; }
-p code, li code, h3 code {
+p code, li code, h2 code, h3 code {
   padding: .1em .35em;
   border-radius: 4px;
   background: var(--bg-soft);
@@ -397,7 +397,15 @@ h1 {
 }
 .toc a:hover { color: var(--fg); border-color: var(--accent); }
 
+.prose h2 { margin: 40px 0 12px; font-size: clamp(22px, 2.4vw, 28px); font-weight: 700; letter-spacing: -.02em; }
 .prose h3 { margin: 32px 0 10px; font-size: 18px; font-weight: 650; }
+.prose pre {
+  margin: 0 0 16px; padding: 16px 18px; max-width: 820px;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--card); overflow-x: auto;
+  font: 14px/1.7 var(--mono); color: var(--fg);
+}
+.prose pre code { padding: 0; border: 0; background: none; font: inherit; }
 .prose .panel h3:first-child { margin-top: 8px; }
 .prose ul, .prose ol { margin: 0 0 16px; padding-left: 1.3em; max-width: 52em; }
 .prose li { margin: 0 0 10px; color: var(--fg-muted); }

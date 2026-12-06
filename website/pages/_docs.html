@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="{{=lang}}" data-copied="{{ui.copied|attr}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{=title}} · zig-analyzer</title>
+  <meta name="description" content="{{=description}}">
+  <link rel="canonical" href="{{=url}}">
+  {{=alternates}}
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <meta property="og:title" content="{{=title}}">
+  <meta property="og:description" content="{{=description}}">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="{{=url}}">
+  <meta property="og:image" content="https://zig-analyzer.dev/assets/og-light.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="{{meta.og_image_alt|attr}}">
+  <meta property="og:site_name" content="zig-analyzer">
+  <meta property="og:locale" content="{{=locale}}">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="icon" type="image/png" href="/assets/favicon.png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://zig-analyzer.dev/" },
+      { "@type": "ListItem", "position": 2, "name": "Zig LSP", "item": "https://zig-analyzer.dev/zig-lsp" },
+      { "@type": "ListItem", "position": 3, "name": "{{=title}}", "item": "{{=url}}" }
+    ]
+  }
+  </script>
+  <!-- Applies the stored theme before the first paint, so a dark page never flashes light. -->
+  <script>
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem("theme"); } catch (e) {}
+      if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">{{ui.skip}}</a>
+
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="{{=root}}" aria-label="{{ui.home|attr}}">
+        <img src="/assets/logo.svg" alt="" width="30" height="24">
+        <span>zig-analyzer</span>
+      </a>
+      <nav class="nav-links" aria-label="{{ui.primary|attr}}">
+        <a href="{{=root}}#features">{{nav.features}}</a>
+        <a href="{{=root}}#install">{{nav.install}}</a>
+        <a href="{{=root}}#editors">{{nav.editors}}</a>
+        <a href="{{=root}}zig-lsp">{{nav.zig_lsp}}</a>
+        <a href="{{=root}}configuration">{{nav.configuration}}</a>
+        <a href="https://github.com/jinzhongjia/zig-analyzer/blob/main/CHANGELOG.md">{{nav.changelog}}</a>
+      </nav>
+      <div class="nav-actions">
+        <details class="lang-menu">
+          <summary class="icon-btn" aria-label="{{ui.language|attr}}" title="{{ui.language|attr}}">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></g></svg>
+          </summary>
+          <ul>
+            {{=languages}}
+          </ul>
+        </details>
+        <a class="icon-btn" href="https://github.com/jinzhongjia/zig-analyzer" aria-label="{{ui.github|attr}}">
+          <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        </a>
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="{{ui.theme|attr}}">
+          <svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          <svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-head">
+      <div class="wrap">
+        <nav class="toc" aria-label="Breadcrumb">
+          <a href="{{=root}}">Home</a>
+          <a href="{{=root}}zig-lsp">Zig LSP</a>
+          <a href="{{=root}}docs">Docs</a>
+        </nav>
+        <h1>{{=title}}</h1>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap prose">
+        {{=content}}
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <span>zig-analyzer · <a href="https://github.com/jinzhongjia/zig-analyzer/blob/main/LICENSE">{{footer.license}}</a></span>
+      <span class="muted">{{footer.affiliation}}</span>
+    </div>
+  </footer>
+
+  <script src="/main.js"></script>
+</body>
+</html>

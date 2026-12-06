@@ -8,6 +8,9 @@
 //!   the extension, and `index` as the directory (`/`, `/zh-cn/configuration`). A page named
 //!   `<name>.en.html` is written only in the default language, for content that has no
 //!   translation: it has no alternates, and its language menu links to each language's home page.
+//!   A file whose name starts with `_` is a layout, not a page.
+//! - With a docs directory argument, `editors.md` and every `features/*.md` of it become
+//!   English-only pages under `docs/`, rendered from the layout `pages/_docs.html`.
 //! - `i18n/languages.zon` lists the languages, the default first; `i18n/<code>.zon` holds the
 //!   strings of each, a struct of string fields. Every language has exactly the keys of the default
 //!   language, and every key is used by a template, so a missing, renamed, or leftover translation
@@ -29,6 +32,7 @@
 const std = @import("std");
 const Io = std.Io;
 const Allocator = std.mem.Allocator;
+const markdown = @import("markdown.zig");
 
 const site_url = "https://zig-analyzer.dev";
 
@@ -51,6 +55,9 @@ pub const Page = struct {
     template: []const u8,
     /// Written only in the default language, with no translated copies
     default_only: bool = false,
+    /// Values of the `{{=key}}` variables that are not built in, such as a documentation page's
+    /// title and rendered content
+    vars: ?*const std.StringHashMapUnmanaged([]const u8) = null,
 };
 
 pub const Site = struct {
@@ -64,8 +71,8 @@ pub fn main(init: std.process.Init) !u8 {
     const io = init.io;
     const arena = init.arena.allocator();
     const args = try init.minimal.args.toSlice(arena);
-    if (args.len != 3) {
-        std.debug.print("usage: {s} <website directory> <output directory>\n", .{args[0]});
+    if (args.len != 3 and args.len != 4) {
+        std.debug.print("usage: {s} <website directory> <output directory> [docs directory]\n", .{args[0]});
         return 2;
     }
     var diag_buf: [1024]u8 = undefined;
@@ -75,8 +82,10 @@ pub fn main(init: std.process.Init) !u8 {
     const cwd = Io.Dir.cwd();
     var src = try cwd.openDir(io, args[1], .{ .iterate = true });
     defer src.close(io);
+    const docs: ?Io.Dir = if (args.len == 4) try cwd.openDir(io, args[3], .{ .iterate = true }) else null;
+    defer if (docs) |dir| dir.close(io);
 
-    const site = load(io, arena, diag, src) catch |err| switch (err) {
+    const site = load(io, arena, diag, src, docs) catch |err| switch (err) {
         error.Invalid => return 1,
         else => |e| return e,
     };
@@ -125,8 +134,9 @@ pub fn main(init: std.process.Init) !u8 {
     return 0;
 }
 
-/// Reads the languages, their strings, and the page templates of the website directory `dir`
-fn load(io: Io, arena: Allocator, diag: *Io.Writer, dir: Io.Dir) !Site {
+/// Reads the languages, their strings, and the page templates of the website directory `dir`;
+/// with `docs`, also the documentation pages rendered from the Markdown files of that directory
+fn load(io: Io, arena: Allocator, diag: *Io.Writer, dir: Io.Dir, docs: ?Io.Dir) !Site {
     const languages_path = "i18n/languages.zon";
     const languages_src = try dir.readFileAllocOptions(io, languages_path, arena, .unlimited, .of(u8), 0);
     var zon_diag: std.zon.parse.Diagnostics = undefined;
@@ -164,6 +174,7 @@ fn load(io: Io, arena: Allocator, diag: *Io.Writer, dir: Io.Dir) !Site {
     var it = pages_dir.iterate();
     while (try it.next(io)) |entry| {
         if (entry.kind != .file) continue;
+        if (entry.name.len > 0 and entry.name[0] == '_') continue;
         const stem = std.mem.cutSuffix(u8, entry.name, ".html") orelse continue;
         const default_only = std.mem.endsWith(u8, stem, ".en");
         const name = if (default_only) stem[0 .. stem.len - ".en".len] else stem;
@@ -173,6 +184,7 @@ fn load(io: Io, arena: Allocator, diag: *Io.Writer, dir: Io.Dir) !Site {
             .default_only = default_only,
         });
     }
+    if (docs) |docs_dir| try loadDocs(io, arena, dir, docs_dir, &pages);
     // `index` first, then by name, so that the sitemap starts with the home page
     std.mem.sort(Page, pages.items, {}, struct {
         fn lessThan(_: void, a: Page, b: Page) bool {
@@ -189,6 +201,199 @@ fn load(io: Io, arena: Allocator, diag: *Io.Writer, dir: Io.Dir) !Site {
     };
 
     return .{ .languages = languages, .strings = strings, .pages = pages.items };
+}
+
+/// Adds an English-only page for `editors.md` and every `features/*.md` of `docs_dir`, rendered
+/// from the layout `pages/_docs.html` of the website directory, and the index page `docs`
+fn loadDocs(io: Io, arena: Allocator, site_dir: Io.Dir, docs_dir: Io.Dir, pages: *std.ArrayList(Page)) !void {
+    const layout = try site_dir.readFileAlloc(io, "pages/_docs.html", arena, .unlimited);
+    const Entry = struct { name: []const u8, title: []const u8 };
+    var entries: std.ArrayListUnmanaged(Entry) = .empty;
+    try entries.append(arena, .{
+        .name = "docs/editors",
+        .title = try addDoc(io, arena, docs_dir, layout, "editors.md", "docs/editors", pages),
+    });
+    var features = try docs_dir.openDir(io, "features", .{ .iterate = true });
+    defer features.close(io);
+    var it = features.iterate();
+    while (try it.next(io)) |entry| {
+        if (entry.kind != .file) continue;
+        const name = std.mem.cutSuffix(u8, entry.name, ".md") orelse continue;
+        const page_name = try std.fmt.allocPrint(arena, "docs/features/{s}", .{name});
+        try entries.append(arena, .{
+            .name = page_name,
+            .title = try addDoc(
+                io,
+                arena,
+                docs_dir,
+                layout,
+                try std.fmt.allocPrint(arena, "features/{s}.md", .{name}),
+                page_name,
+                pages,
+            ),
+        });
+    }
+    var content: Io.Writer.Allocating = .init(arena);
+    try content.writer.writeAll("<ul>\n");
+    // `editors.md` stays first; the feature pages follow in title order
+    std.mem.sort(Entry, entries.items[1..], {}, struct {
+        fn lessThan(_: void, a: Entry, b: Entry) bool {
+            return std.mem.lessThan(u8, a.title, b.title);
+        }
+    }.lessThan);
+    for (entries.items) |entry| {
+        try content.writer.print("<li><a href=\"/{s}\">{s}</a></li>\n", .{ entry.name, entry.title });
+    }
+    try content.writer.writeAll("</ul>\n");
+    var vars: std.StringHashMapUnmanaged([]const u8) = .empty;
+    try vars.put(arena, "title", "Documentation");
+    try vars.put(arena, "description", "The zig-analyzer documentation: editor setup and every language feature.");
+    try vars.put(arena, "content", content.written());
+    const vars_ptr = try arena.create(std.StringHashMapUnmanaged([]const u8));
+    vars_ptr.* = vars;
+    try pages.append(arena, .{ .name = "docs", .template = layout, .default_only = true, .vars = vars_ptr });
+}
+
+/// Adds the page of one Markdown document and returns its title
+fn addDoc(io: Io, arena: Allocator, docs_dir: Io.Dir, layout: []const u8, path: []const u8, name: []const u8, pages: *std.ArrayList(Page)) ![]const u8 {
+    const source = try docs_dir.readFileAlloc(io, path, arena, .unlimited);
+    var content: Io.Writer.Allocating = .init(arena);
+    try markdown.render(arena, &content.writer, body(source), .{
+        .path = try std.fmt.allocPrint(arena, "docs/{s}", .{path}),
+        .resolve = resolveDocLink,
+    });
+    const title = docTitle(source) orelse path;
+    var vars: std.StringHashMapUnmanaged([]const u8) = .empty;
+    try vars.put(arena, "title", try attributeSafe(arena, title));
+    try vars.put(arena, "description", try attributeSafe(arena, try docDescription(arena, source)));
+    try vars.put(arena, "content", content.written());
+    const vars_ptr = try arena.create(std.StringHashMapUnmanaged([]const u8));
+    vars_ptr.* = vars;
+    try pages.append(arena, .{ .name = name, .template = layout, .default_only = true, .vars = vars_ptr });
+    return title;
+}
+
+/// The document without its first level-one heading, which becomes the page heading
+fn body(source: []const u8) []const u8 {
+    const line = std.mem.indexOfScalar(u8, source, '\n') orelse return source;
+    if (!std.mem.startsWith(u8, source, "# ")) return source;
+    return std.mem.trimStart(u8, source[line + 1 ..], "\n");
+}
+
+/// The text of the first level-one heading
+fn docTitle(source: []const u8) ?[]const u8 {
+    var it = std.mem.splitScalar(u8, source, '\n');
+    while (it.next()) |line| {
+        if (std.mem.startsWith(u8, line, "# ")) return std.mem.trim(u8, line[2..], " ");
+    }
+    return null;
+}
+
+/// The first paragraph after the title, as plain text, for the meta description
+fn docDescription(arena: Allocator, source: []const u8) Allocator.Error![]const u8 {
+    var text: std.ArrayListUnmanaged(u8) = .empty;
+    var after_title = false;
+    var it = std.mem.splitScalar(u8, source, '\n');
+    while (it.next()) |line| {
+        if (!after_title) {
+            after_title = std.mem.startsWith(u8, line, "# ");
+            continue;
+        }
+        const trimmed = std.mem.trim(u8, line, " ");
+        if (trimmed.len == 0) {
+            if (text.items.len > 0) break;
+            continue;
+        }
+        if (text.items.len == 0 and !std.ascii.isAlphanumeric(trimmed[0])) break;
+        if (text.items.len > 0) try text.append(arena, ' ');
+        try plainText(arena, &text, trimmed);
+    }
+    const max: usize = 155;
+    if (text.items.len > max) {
+        var end: usize = max;
+        while (end > 0 and text.items[end - 1] != ' ') end -= 1;
+        return std.mem.trimEnd(u8, text.items[0..if (end == 0) max else end], " ");
+    }
+    return text.items;
+}
+
+/// Appends `markdown` with its formatting removed
+fn plainText(arena: Allocator, out: *std.ArrayListUnmanaged(u8), text: []const u8) Allocator.Error!void {
+    var i: usize = 0;
+    while (i < text.len) {
+        if (text[i] == '`' or (text[i] == '*' and i + 1 < text.len and text[i + 1] == '*')) {
+            i += 1;
+            continue;
+        }
+        if (text[i] == '[') {
+            if (std.mem.findScalarPos(u8, text, i + 1, ']')) |mid| if (mid + 1 < text.len and text[mid + 1] == '(') {
+                if (std.mem.findScalarPos(u8, text, mid + 2, ')')) |end| {
+                    try plainText(arena, out, text[i + 1 .. mid]);
+                    i = end + 1;
+                    continue;
+                }
+            };
+        }
+        try out.append(arena, text[i]);
+        i += 1;
+    }
+}
+
+/// `text` with the characters that may not appear in an HTML attribute replaced
+fn attributeSafe(arena: Allocator, text: []const u8) Allocator.Error![]const u8 {
+    const safe = try arena.dupe(u8, text);
+    for (safe) |*c| switch (c.*) {
+        '"' => c.* = '\'',
+        '\\' => c.* = '/',
+        '<', '>' => c.* = ' ',
+        else => {},
+    };
+    return safe;
+}
+
+/// Maps a link target of a documentation page to the URL of the site, or null to keep it:
+/// other pages of the docs become site pages, repository files become GitHub links
+fn resolveDocLink(arena: Allocator, path: []const u8, target: []const u8) Allocator.Error!?[]const u8 {
+    if (target.len == 0 or target[0] == '#') return null;
+    if (std.mem.startsWith(u8, target, "https://") or std.mem.startsWith(u8, target, "http://")) return null;
+    const hash = std.mem.findScalar(u8, target, '#');
+    const file = if (hash) |h| target[0..h] else target;
+    const fragment = if (hash) |h| target[h..] else "";
+    if (file.len == 0) return null;
+    const resolved = try resolvePath(arena, std.fs.path.dirname(path) orelse ".", file);
+    if (std.mem.eql(u8, resolved, "README.md")) {
+        if (std.mem.eql(u8, fragment, "#installation")) return "/#install";
+        return "/";
+    }
+    if (std.mem.cutSuffix(u8, resolved, ".md")) |stem| {
+        if (std.mem.cutPrefix(u8, stem, "docs/features/")) |name| {
+            return try std.fmt.allocPrint(arena, "/docs/features/{s}{s}", .{ name, fragment });
+        }
+        if (std.mem.eql(u8, stem, "docs/editors")) {
+            return try std.fmt.allocPrint(arena, "/docs/editors{s}", .{fragment});
+        }
+        if (std.mem.cutSuffix(u8, stem, "/README")) |dir| {
+            return try std.fmt.allocPrint(arena, "https://github.com/jinzhongjia/zig-analyzer/tree/main/{s}", .{dir});
+        }
+    }
+    return try std.fmt.allocPrint(arena, "https://github.com/jinzhongjia/zig-analyzer/blob/main/{s}{s}", .{ resolved, fragment });
+}
+
+/// `file` resolved against `base`, without `std.fs.path.resolve`, which makes the result absolute
+fn resolvePath(arena: Allocator, base: []const u8, file: []const u8) Allocator.Error![]const u8 {
+    var parts: std.ArrayListUnmanaged([]const u8) = .empty;
+    var it = std.mem.tokenizeScalar(u8, base, '/');
+    while (it.next()) |part| try parts.append(arena, part);
+    it = std.mem.tokenizeScalar(u8, file, '/');
+    while (it.next()) |part| {
+        if (std.mem.eql(u8, part, ".")) continue;
+        if (std.mem.eql(u8, part, "..")) {
+            if (parts.items.len > 0) _ = parts.pop();
+            continue;
+        }
+        try parts.append(arena, part);
+    }
+    return std.mem.join(arena, "/", parts.items);
 }
 
 /// The strings of a language file: a struct literal whose fields are all strings
@@ -321,6 +526,10 @@ pub fn expand(w: *Io.Writer, diag: *Io.Writer, site: Site, page: Page, l: usize)
         };
         if (name.len > 0 and name[0] == '=') {
             const v = name[1..];
+            if (page.vars) |vars| if (vars.get(v)) |value| {
+                try w.writeAll(value);
+                continue;
+            };
             // Multi-line variables continue each line at the placeholder's indentation
             const line_start = if (std.mem.findScalarLast(u8, cut[0], '\n')) |i| i + 1 else 0;
             const indent = cut[0][line_start..];

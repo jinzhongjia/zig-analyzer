@@ -11,7 +11,7 @@
   "compatibility_date": "2026-11-17",
   "build": {
     "command": "zig build website",
-    "watch_dir": ["website", "tools/website.zig"]
+    "watch_dir": ["website", "docs", "tools/website.zig", "tools/markdown.zig"]
   },
   "assets": {
     "directory": "./zig-out/website"

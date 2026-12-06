@@ -228,7 +228,8 @@ pub fn build(b: *std.Build) void {
     const website_run = b.addRunArtifact(website);
     website_run.addDirectoryArg(b.path("website"));
     const website_out = website_run.addOutputDirectoryArg("website");
-    // The build system does not track the files of the website directory
+    website_run.addDirectoryArg(b.path("docs"));
+    // The build system does not track the files of the website and docs directories
     website_run.has_side_effects = true;
     const website_install = b.addInstallDirectory(.{ .source_dir = website_out, .install_dir = .prefix, .install_subdir = "website" });
     b.step("website", "Build the website into zig-out/website (see tools/website.zig)").dependOn(&website_install.step);
@@ -279,6 +280,11 @@ pub fn build(b: *std.Build) void {
     const homebrew_formula_test_run = b.addRunArtifact(b.addTest(.{ .root_module = homebrew_formula.root_module }));
     const aur_pkgbuild_test_run = b.addRunArtifact(b.addTest(.{ .root_module = aur_pkgbuild.root_module }));
     const website_test_run = b.addRunArtifact(b.addTest(.{ .root_module = website.root_module }));
+    const markdown_test_run = b.addRunArtifact(b.addTest(.{ .root_module = b.createModule(.{
+        .root_source_file = b.path("tools/markdown.zig"),
+        .target = b.graph.host,
+        .optimize = optimize,
+    }) }));
     const test_step = b.step("test", "Run the tests that need no external tools");
     test_step.dependOn(&generator_run.step);
     test_step.dependOn(&manifest_generator_run.step);
@@ -287,6 +293,7 @@ pub fn build(b: *std.Build) void {
     test_step.dependOn(&homebrew_formula_test_run.step);
     test_step.dependOn(&aur_pkgbuild_test_run.step);
     test_step.dependOn(&website_test_run.step);
+    test_step.dependOn(&markdown_test_run.step);
     addAnalyzerTestRuns(b, test_step, analyzerTests(b, target, optimize, test_runner, tracy != null, false, null), test_shards);
     const all_step = b.step("test-all", "Run all tests, including those that run the zig in PATH");
     all_step.dependOn(&generator_run.step);
@@ -296,6 +303,7 @@ pub fn build(b: *std.Build) void {
     all_step.dependOn(&homebrew_formula_test_run.step);
     all_step.dependOn(&aur_pkgbuild_test_run.step);
     all_step.dependOn(&website_test_run.step);
+    all_step.dependOn(&markdown_test_run.step);
     addAnalyzerTestRuns(b, all_step, analyzerTests(b, target, optimize, test_runner, tracy != null, true, null), test_shards);
 
     // Stress verification (for concurrency-related changes): run the selected tests repeatedly, one
