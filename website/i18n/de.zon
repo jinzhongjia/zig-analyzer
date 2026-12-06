@@ -16,20 +16,21 @@
     .@"nav.features" = "Funktionen",
     .@"nav.install" = "Installation",
     .@"nav.editors" = "Editoren",
+    .@"nav.zig_lsp" = "Zig LSP",
     .@"nav.configuration" = "Konfiguration",
     .@"nav.changelog" = "Änderungen",
 
     .@"footer.license" = "MIT-Lizenz",
     .@"footer.affiliation" = "Nicht mit der Zig Software Foundation verbunden.",
 
-    .@"home.title" = "zig-analyzer: ein Language Server (LSP) für Zig",
-    .@"home.description" = "Ein Language Server (LSP) für Zig auf Basis einer inkrementellen Query-Engine. Diagnosen von Zig selbst, comptime-Auswertung, Build-System-Integration, Navigation, Vervollständigung und Refactoring.",
-    .@"home.og_title" = "zig-analyzer: ein Language Server für Zig",
+    .@"home.title" = "Zig LSP: ein Language Server für Zig · zig-analyzer",
+    .@"home.description" = "zig-analyzer ist ein Zig LSP: ein Language Server für Zig auf Basis einer inkrementellen Query-Engine. Diagnosen von Zig selbst, comptime-Auswertung, Build-System-Integration, Navigation, Vervollständigung und Refactoring.",
+    .@"home.og_title" = "Zig LSP: ein Language Server für Zig",
     .@"home.og_description" = "Ein Language Server für Zig auf Basis einer inkrementellen Query-Engine.",
     .@"home.ld_description" = "Ein Language Server (LSP) für Zig auf Basis einer inkrementellen Query-Engine.",
     .@"home.eyebrow" = "Für Zig 0.17 · Neueste Version →",
     .@"home.h1" =
-    \\Ein Language Server<br>für <span class="accent">Zig</span>.
+    \\Zig LSP:<br>ein Language Server für <span class="accent">Zig</span>.
     ,
     .@"home.lead" = "Aufgebaut auf einer inkrementellen Query-Engine. Fehler kommen nur von Zig selbst, comptime wird ausgewertet, und das Projektmodell stammt aus dem offiziellen Build-System.",
     .@"home.get_started" = "Loslegen",

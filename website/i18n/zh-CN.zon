@@ -16,20 +16,21 @@
     .@"nav.features" = "功能",
     .@"nav.install" = "安装",
     .@"nav.editors" = "编辑器",
+    .@"nav.zig_lsp" = "Zig LSP",
     .@"nav.configuration" = "配置",
     .@"nav.changelog" = "更新日志",
 
     .@"footer.license" = "MIT 许可证",
     .@"footer.affiliation" = "与 Zig 软件基金会无关。",
 
-    .@"home.title" = "zig-analyzer：Zig 语言服务器（LSP）",
-    .@"home.description" = "Zig 的语言服务器（LSP），基于增量查询引擎。诊断来自 Zig 本身，支持 comptime 求值、构建系统集成、跳转、补全和重构。",
-    .@"home.og_title" = "zig-analyzer：Zig 语言服务器",
+    .@"home.title" = "Zig LSP：Zig 语言服务器 · zig-analyzer",
+    .@"home.description" = "zig-analyzer 是一个 Zig LSP：Zig 的语言服务器，基于增量查询引擎。诊断来自 Zig 本身，支持 comptime 求值、构建系统集成、跳转、补全和重构。",
+    .@"home.og_title" = "Zig LSP：Zig 语言服务器",
     .@"home.og_description" = "Zig 的语言服务器，基于增量查询引擎。",
     .@"home.ld_description" = "Zig 的语言服务器（LSP），基于增量查询引擎。",
     .@"home.eyebrow" = "支持 Zig 0.17 · 最新版本 →",
     .@"home.h1" =
-    \\<span class="accent">Zig</span> 的<br>语言服务器。
+    \\Zig LSP：<br>为 <span class="accent">Zig</span> 打造的语言服务器。
     ,
     .@"home.lead" = "基于增量查询引擎。错误只来自 Zig 本身，comptime 会被求值，项目模型来自官方构建系统。",
     .@"home.get_started" = "开始使用",

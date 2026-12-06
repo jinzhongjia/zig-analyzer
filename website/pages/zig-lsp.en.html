@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="{{=lang}}" data-copied="{{ui.copied|attr}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zig LSP: what it is and how to set it up · zig-analyzer</title>
+  <meta name="description" content="A Zig LSP is a language server for Zig. What it does, how to install zig-analyzer, and how to set it up in VS Code, Zed, Neovim, Vim, Emacs, or Helix.">
+  <link rel="canonical" href="{{=url}}">
+  {{=alternates}}
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <meta property="og:title" content="Zig LSP: what it is and how to set it up">
+  <meta property="og:description" content="A Zig LSP is a language server for Zig. Install zig-analyzer and set it up in your editor.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="{{=url}}">
+  <meta property="og:image" content="https://zig-analyzer.dev/assets/og-light.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="{{meta.og_image_alt|attr}}">
+  <meta property="og:site_name" content="zig-analyzer">
+  <meta property="og:locale" content="{{=locale}}">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="icon" type="image/png" href="/assets/favicon.png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://zig-analyzer.dev/" },
+      { "@type": "ListItem", "position": 2, "name": "Zig LSP", "item": "{{=url}}" }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What is a Zig LSP?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "A Zig LSP is a language server for Zig: an editor speaks the Language Server Protocol to it, and it answers with diagnostics, completion, navigation, hover, formatting, and the other language features the editor shows."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Which Zig LSP should I use?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "The two main Zig language servers are ZLS and zig-analyzer. Both speak LSP and work in any LSP client; try one, and switch if the other fits your project better."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does zig-analyzer work with Neovim?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Neovim 0.12 and later can start the server with vim.lsp.config, and the zig-analyzer.nvim plugin adds commands, status views, and a server installer."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is zig-analyzer free?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. zig-analyzer is open source under the MIT license, and every release is free to download."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Which Zig version does zig-analyzer need?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Zig 0.17.0 or 0.17.1, in PATH or in the zig.path setting."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does zig-analyzer format Zig code?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Its formatting is identical to zig fmt, for .zig and .zon files, with one edit per changed region."
+        }
+      }
+    ]
+  }
+  </script>
+  <!-- Applies the stored theme before the first paint, so a dark page never flashes light. -->
+  <script>
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem("theme"); } catch (e) {}
+      if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">{{ui.skip}}</a>
+
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="{{=root}}" aria-label="{{ui.home|attr}}">
+        <img src="/assets/logo.svg" alt="" width="30" height="24">
+        <span>zig-analyzer</span>
+      </a>
+      <nav class="nav-links" aria-label="{{ui.primary|attr}}">
+        <a href="{{=root}}#features">{{nav.features}}</a>
+        <a href="{{=root}}#install">{{nav.install}}</a>
+        <a href="{{=root}}#editors">{{nav.editors}}</a>
+        <a href="{{=root}}zig-lsp" aria-current="page">{{nav.zig_lsp}}</a>
+        <a href="{{=root}}configuration">{{nav.configuration}}</a>
+        <a href="https://github.com/jinzhongjia/zig-analyzer/blob/main/CHANGELOG.md">{{nav.changelog}}</a>
+      </nav>
+      <div class="nav-actions">
+        <details class="lang-menu">
+          <summary class="icon-btn" aria-label="{{ui.language|attr}}" title="{{ui.language|attr}}">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></g></svg>
+          </summary>
+          <ul>
+            {{=languages}}
+          </ul>
+        </details>
+        <a class="icon-btn" href="https://github.com/jinzhongjia/zig-analyzer" aria-label="{{ui.github|attr}}">
+          <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        </a>
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="{{ui.theme|attr}}">
+          <svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          <svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-head">
+      <div class="wrap">
+        <h1>Zig LSP</h1>
+        <p class="lead">A Zig LSP is a language server for Zig: it speaks the Language Server Protocol to your editor, and the editor gets diagnostics, completion, navigation, and the rest from it. zig-analyzer is one, built on an incremental query engine.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap prose">
+        <h2 class="section-title"><span class="hash">//</span> What a Zig LSP does</h2>
+        <p>An editor that speaks LSP does not parse Zig itself. It starts a language server and forwards the file, the cursor, and the keystrokes to it. The server answers with the language features the editor renders:</p>
+        <ul>
+          <li><strong>Diagnostics</strong>: errors and warnings, underlined in the file.</li>
+          <li><strong>Completion</strong>: names in scope, fields, snippets, and auto-import.</li>
+          <li><strong>Navigation</strong>: goto definition, declaration, and type definition; references; document and workspace symbols.</li>
+          <li><strong>Hover and signature help</strong>: types, values, and parameter names.</li>
+          <li><strong>Editing</strong>: inlay hints, semantic tokens, rename, code actions, and formatting.</li>
+        </ul>
+        <p>Zig has two main language servers: <strong>ZLS</strong>, from <a href="https://zigtools.org/">zigtools</a>, and <strong>zig-analyzer</strong>. Any LSP client can run either; the editor setup is the same kind of configuration.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap prose">
+        <h2 class="section-title"><span class="hash">//</span> Install zig-analyzer</h2>
+        <p>macOS and Linux, with <a href="https://brew.sh">Homebrew</a>:</p>
+        <div class="block" data-copy="brew install jinzhongjia/tap/zig-analyzer"><pre><code>brew install jinzhongjia/tap/zig-analyzer</code></pre><button class="copy" type="button" aria-label="{{ui.copy_command|attr}}">{{ui.copy}}</button></div>
+        <p>Windows, with <a href="https://scoop.sh">Scoop</a>:</p>
+        <div class="block" data-copy="scoop bucket add jin https://github.com/jinzhongjia/scoop-bucket&#10;scoop install jin/zig-analyzer"><pre><code>scoop bucket add jin https://github.com/jinzhongjia/scoop-bucket
+scoop install jin/zig-analyzer</code></pre><button class="copy" type="button" aria-label="{{ui.copy_command|attr}}">{{ui.copy}}</button></div>
+        <p>Arch Linux, from the AUR: <code>yay -S zig-analyzer-bin</code>. There are also signed release archives and a source build; see <a href="{{=root}}#install">all installation methods</a>.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <h2 class="section-title"><span class="hash">//</span> Set up Zig LSP in your editor</h2>
+        <p class="section-lead">The plugins can install the server for you and check its signature. Each editor's settings are on the <a href="{{=root}}configuration">configuration page</a>.</p>
+        <div class="grid editors">
+          <a class="card link-card" href="{{=root}}configuration#plugins">
+            <h3>VS Code</h3>
+            <p>Extension on the Marketplace and Open VSX.</p>
+            <span class="arrow" aria-hidden="true">→</span>
+          </a>
+          <a class="card link-card" href="{{=root}}configuration#plugins">
+            <h3>Zed</h3>
+            <p>Extension, used together with the Zig extension.</p>
+            <span class="arrow" aria-hidden="true">→</span>
+          </a>
+          <a class="card link-card" href="{{=root}}configuration#plugins">
+            <h3>Neovim 0.12+</h3>
+            <p>Plugin <code>zig-analyzer.nvim</code>, or <code>vim.lsp.config</code> alone.</p>
+            <span class="arrow" aria-hidden="true">→</span>
+          </a>
+          <a class="card link-card" href="{{=root}}configuration#plugins">
+            <h3>Vim</h3>
+            <p>Plugin <code>zig-analyzer.vim</code>, for yegappan/lsp or vim-lsp.</p>
+            <span class="arrow" aria-hidden="true">→</span>
+          </a>
+          <a class="card link-card" href="{{=root}}configuration#plugins">
+            <h3>Emacs 29.1+</h3>
+            <p>Package <code>zig-analyzer.el</code>, for the built-in Eglot.</p>
+            <span class="arrow" aria-hidden="true">→</span>
+          </a>
+          <a class="card link-card" href="{{=root}}configuration#plugins">
+            <h3>Helix and other clients</h3>
+            <p>Any LSP client, with <code>initializationOptions</code> or workspace settings.</p>
+            <span class="arrow" aria-hidden="true">→</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap prose">
+        <h2 class="section-title"><span class="hash">//</span> zig-analyzer or ZLS?</h2>
+        <p>Both are Zig LSPs, and both work in any editor with an LSP client. zig-analyzer focuses on accuracy:</p>
+        <ul>
+          <li><strong>Errors come only from Zig itself</strong>: in-process AstGen while typing, and <code>zig build</code> on save.</li>
+          <li><strong>Comptime is evaluated</strong>: generics and type constructors are resolved, and generic function bodies are analyzed with the instances from their call sites.</li>
+          <li><strong>Build system integration</strong>: the project model comes from the official build system protocol, not a reimplementation of it.</li>
+          <li><strong>ZON support</strong>: syntax, formatting, hover, and completion in <code>.zon</code> files, including <code>build.zig.zon</code>.</li>
+        </ul>
+        <p>If ZLS already fits your project, keep it: only one Zig language server should run at a time, or the editor shows every diagnostic twice and both format the file.</p>
+      </div>
+    </section>
+
+    <section class="section" id="faq">
+      <div class="wrap prose">
+        <h2 class="section-title"><span class="hash">//</span> Zig LSP FAQ</h2>
+
+        <h3>What is a Zig LSP?</h3>
+        <p>A Zig LSP is a language server for Zig: an editor speaks the Language Server Protocol to it, and it answers with diagnostics, completion, navigation, hover, formatting, and the other language features the editor shows.</p>
+
+        <h3>Which Zig LSP should I use?</h3>
+        <p>The two main Zig language servers are ZLS and zig-analyzer. Both speak LSP and work in any LSP client; try one, and switch if the other fits your project better.</p>
+
+        <h3>Does zig-analyzer work with Neovim?</h3>
+        <p>Yes. Neovim 0.12 and later can start the server with <code>vim.lsp.config</code>, and the <code>zig-analyzer.nvim</code> plugin adds commands, status views, and a server installer.</p>
+
+        <h3>Is zig-analyzer free?</h3>
+        <p>Yes. zig-analyzer is open source under the <a href="https://github.com/jinzhongjia/zig-analyzer/blob/main/LICENSE">MIT license</a>, and every release is free to download.</p>
+
+        <h3>Which Zig version does zig-analyzer need?</h3>
+        <p>Zig 0.17.0 or 0.17.1, in <code>PATH</code> or in the <code>zig.path</code> setting.</p>
+
+        <h3>Does zig-analyzer format Zig code?</h3>
+        <p>Yes. Its formatting is identical to <code>zig fmt</code>, for <code>.zig</code> and <code>.zon</code> files, with one edit per changed region.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap prose">
+        <p><a class="btn btn-primary" href="{{=root}}#install">Get zig-analyzer</a> <a class="btn btn-ghost" href="https://github.com/jinzhongjia/zig-analyzer">View on GitHub</a></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <span>zig-analyzer · <a href="https://github.com/jinzhongjia/zig-analyzer/blob/main/LICENSE">{{footer.license}}</a></span>
+      <span class="muted">{{footer.affiliation}}</span>
+    </div>
+  </footer>
+
+  <script src="/main.js"></script>
+</body>
+</html>

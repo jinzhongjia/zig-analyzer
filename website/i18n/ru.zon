@@ -16,20 +16,21 @@
     .@"nav.features" = "Возможности",
     .@"nav.install" = "Установка",
     .@"nav.editors" = "Редакторы",
+    .@"nav.zig_lsp" = "Zig LSP",
     .@"nav.configuration" = "Настройка",
     .@"nav.changelog" = "Изменения",
 
     .@"footer.license" = "Лицензия MIT",
     .@"footer.affiliation" = "Не связан с Zig Software Foundation.",
 
-    .@"home.title" = "zig-analyzer: языковой сервер (LSP) для Zig",
-    .@"home.description" = "Языковой сервер (LSP) для Zig на основе инкрементального движка запросов. Диагностика от самого Zig, вычисление comptime, интеграция с системой сборки, навигация, автодополнение и рефакторинг.",
-    .@"home.og_title" = "zig-analyzer: языковой сервер для Zig",
+    .@"home.title" = "Zig LSP: языковой сервер для Zig · zig-analyzer",
+    .@"home.description" = "zig-analyzer — это Zig LSP: языковой сервер для Zig на основе инкрементального движка запросов. Диагностика от самого Zig, вычисление comptime, интеграция с системой сборки, навигация, автодополнение и рефакторинг.",
+    .@"home.og_title" = "Zig LSP: языковой сервер для Zig",
     .@"home.og_description" = "Языковой сервер для Zig на основе инкрементального движка запросов.",
     .@"home.ld_description" = "Языковой сервер (LSP) для Zig на основе инкрементального движка запросов.",
     .@"home.eyebrow" = "Для Zig 0.17 · Последняя версия →",
     .@"home.h1" =
-    \\Языковой сервер<br>для <span class="accent">Zig</span>.
+    \\Zig LSP:<br>языковой сервер для <span class="accent">Zig</span>.
     ,
     .@"home.lead" = "Построен на инкрементальном движке запросов. Ошибки сообщает только сам Zig, comptime вычисляется, а модель проекта берётся из официальной системы сборки.",
     .@"home.get_started" = "Начать",
