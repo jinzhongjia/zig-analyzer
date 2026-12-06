@@ -1,6 +1,6 @@
 # zig-analyzer for VS Code
 
-A Zig LSP for VS Code: Zig language support through the [zig-analyzer](https://github.com/jinzhongjia/zig-analyzer)
+Zig language support through the [zig-analyzer](https://github.com/jinzhongjia/zig-analyzer)
 language server: diagnostics from the Zig compiler, comptime-aware completion, hover, goto,
 references, rename, code actions, inlay hints, semantic highlighting, and `zig fmt` formatting,
 for `.zig` and `.zon` files; and running, debugging, and testing with `zig`.
