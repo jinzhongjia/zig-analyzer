@@ -1,7 +1,7 @@
 {
   "name": "zig-analyzer",
   "displayName": "zig-analyzer",
-  "description": "Zig language support through the zig-analyzer language server",
+  "description": "Zig LSP: Zig language support through the zig-analyzer language server",
   "version": "0.4.0",
   "publisher": "jinzhongjia",
   "license": "MIT",
@@ -21,7 +21,10 @@
   "keywords": [
     "zig",
     "zon",
-    "lsp"
+    "lsp",
+    "zig-lsp",
+    "language-server",
+    "zig-language-server"
   ],
   "main": "./out/extension.js",
   "activationEvents": [

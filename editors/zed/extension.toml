@@ -1,6 +1,6 @@
 id = "zig-analyzer"
 name = "zig-analyzer"
-description = "The zig-analyzer language server for Zig and ZON files."
+description = "Zig LSP: the zig-analyzer language server for Zig and ZON files."
 version = "0.0.1"
 schema_version = 1
 authors = ["jinzhongjia"]
