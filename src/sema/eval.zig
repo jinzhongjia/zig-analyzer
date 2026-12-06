@@ -108,10 +108,13 @@ pub fn bodyQuota(r: *Resolver, body: *const Body, exprs: []const TypedValue) u32
         if (!std.mem.eql(u8, b.name, "@setEvalBranchQuota") or b.args.len != 1) continue;
         const arg = b.args[0];
         const n: ?i128 = switch (body.expr(arg)) {
-            .literal => |text| switch (std.zig.parseNumberLiteral(text)) {
+            .literal => |text| if (text.len >= 2 and text[0] == '\'' and text[text.len - 1] == '\'') switch (std.zig.parseCharLiteral(text)) {
+                .success => |c| c,
+                .failure => null,
+            } else if (text.len > 0 and std.ascii.isDigit(text[0])) switch (std.zig.parseNumberLiteral(text)) {
                 .int => |v| v,
                 else => null,
-            },
+            } else null,
             else => if (@backingInt(arg) < exprs.len) value.intOf(ip, exprs[@backingInt(arg)].val) else null,
         };
         const v = n orelse return std.math.maxInt(u32);
