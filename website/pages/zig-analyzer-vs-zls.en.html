@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="{{=lang}}" data-copied="{{ui.copied|attr}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>zig-analyzer vs ZLS: choosing a Zig LSP · zig-analyzer</title>
+  <meta name="description" content="Two Zig LSPs compared: what zig-analyzer focuses on, how it differs from ZLS, how to switch, and why only one language server should run at a time.">
+  <link rel="canonical" href="{{=url}}">
+  {{=alternates}}
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <meta property="og:title" content="zig-analyzer vs ZLS: choosing a Zig LSP">
+  <meta property="og:description" content="What zig-analyzer focuses on, how it differs from ZLS, and how to switch.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="{{=url}}">
+  <meta property="og:image" content="https://zig-analyzer.dev/assets/og-light.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="{{meta.og_image_alt|attr}}">
+  <meta property="og:site_name" content="zig-analyzer">
+  <meta property="og:locale" content="{{=locale}}">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="icon" type="image/png" href="/assets/favicon.png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Is zig-analyzer a replacement for ZLS?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "It is an alternative Zig LSP. Both speak the Language Server Protocol and run in the same editors, so you pick one and run it at a time."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can ZLS and zig-analyzer run at the same time?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. Two Zig language servers give every diagnostic twice and both format the file, so disable ZLS (or its editor extension) before you enable zig-analyzer."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does zig-analyzer support build.zig.zon?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. It gives completion, goto, and inlay hints in build.zig.zon, highlights and formats any .zon file, and reads project settings from zig-analyzer.zon."
+        }
+      }
+    ]
+  }
+  </script>
+  <!-- Applies the stored theme before the first paint, so a dark page never flashes light. -->
+  <script>
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem("theme"); } catch (e) {}
+      if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">{{ui.skip}}</a>
+
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="{{=root}}" aria-label="{{ui.home|attr}}">
+        <img src="/assets/logo.svg" alt="" width="30" height="24">
+        <span>zig-analyzer</span>
+      </a>
+      <nav class="nav-links" aria-label="{{ui.primary|attr}}">
+        <a href="{{=root}}#features">{{nav.features}}</a>
+        <a href="{{=root}}#install">{{nav.install}}</a>
+        <a href="{{=root}}#editors">{{nav.editors}}</a>
+        <a href="{{=root}}zig-lsp">{{nav.zig_lsp}}</a>
+        <a href="{{=root}}configuration">{{nav.configuration}}</a>
+        <a href="https://github.com/jinzhongjia/zig-analyzer/blob/main/CHANGELOG.md">{{nav.changelog}}</a>
+      </nav>
+      <div class="nav-actions">
+        <details class="lang-menu">
+          <summary class="icon-btn" aria-label="{{ui.language|attr}}" title="{{ui.language|attr}}">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></g></svg>
+          </summary>
+          <ul>
+            {{=languages}}
+          </ul>
+        </details>
+        <a class="icon-btn" href="https://github.com/jinzhongjia/zig-analyzer" aria-label="{{ui.github|attr}}">
+          <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        </a>
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="{{ui.theme|attr}}">
+          <svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          <svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-head">
+      <div class="wrap">
+        <h1>zig-analyzer vs ZLS</h1>
+        <p class="lead">ZLS and zig-analyzer are both Zig LSPs: language servers that any editor with an LSP client can run. Here is what zig-analyzer focuses on, and how to choose between them.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap prose">
+        <h2 class="section-title"><span class="hash">//</span> Two Zig LSPs</h2>
+        <p>ZLS comes from <a href="https://zigtools.org/">zigtools</a> and has been the usual Zig language server for years. zig-analyzer is built on an incremental query engine, with accuracy as its first goal: results are correct and complete, never truncated or approximated for speed.</p>
+        <p>Both give you completion, goto definition and references, hover, rename, code actions, inlay hints, semantic tokens, and formatting in any LSP client. Which one fits you depends on the project and on the diagnostics you trust; many people try both in the same project.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap prose">
+        <h2 class="section-title"><span class="hash">//</span> What zig-analyzer focuses on</h2>
+        <ul>
+          <li><strong>Errors from Zig itself.</strong> Diagnostics come from in-process AstGen while typing and from <code>zig build</code> on save, not from a separate reimplementation of the language.</li>
+          <li><strong>Comptime evaluation.</strong> Generics and type constructors are evaluated, and generic function bodies are analyzed with the instances from their call sites.</li>
+          <li><strong>The official build system.</strong> The project model comes from the build system protocol, so targets, options, and generated modules are the ones <code>zig build</code> uses.</li>
+          <li><strong>ZON files.</strong> Highlighting, formatting, and diagnostics in any <code>.zon</code>, plus completion, goto, and inlay hints in <code>build.zig.zon</code> and <code>zig-analyzer.zon</code>.</li>
+          <li><strong>Opt-in hints.</strong> Naming checks from the Zig style guide, unused private declarations, and lint hints, all off by default and suppressible per line.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap prose">
+        <h2 class="section-title"><span class="hash">//</span> Configuration</h2>
+        <p>Each server has its own settings. ZLS is configured in the editor and in its own configuration file (<code>zls.json</code>). zig-analyzer uses the structure of <a href="https://github.com/jinzhongjia/zig-analyzer/blob/main/zig-analyzer.default.zon"><code>zig-analyzer.default.zon</code></a>: editor settings for personal options, and <code>zig-analyzer.zon</code> in a project root for the options a whole team shares.</p>
+        <p>The <a href="{{=root}}configuration">configuration page</a> lists every option and how each editor sends it.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap prose">
+        <h2 class="section-title"><span class="hash">//</span> How to switch from ZLS</h2>
+        <ol>
+          <li>Install zig-analyzer: <code>brew install jinzhongjia/tap/zig-analyzer</code>, or another method from the <a href="{{=root}}#install">installation section</a>.</li>
+          <li>Turn ZLS off. In VS Code, disable the Zig extension; in Zed, remove ZLS from <code>language_servers</code>; in Neovim, disable the <code>zls</code> config for the Zig filetype.</li>
+          <li>Set up the zig-analyzer integration for your editor, as on the <a href="{{=root}}docs/editors">editor setup page</a>.</li>
+          <li>Open a Zig file and check the diagnostics: they should appear once, from one server.</li>
+        </ol>
+        <p>Running both at the same time gives duplicate diagnostics and two formatters fighting over the file. One Zig language server per workspace is the rule, whichever you pick.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap prose">
+        <h2 class="section-title"><span class="hash">//</span> FAQ</h2>
+        <h3>Is zig-analyzer a replacement for ZLS?</h3>
+        <p>It is an alternative Zig LSP. Both speak the Language Server Protocol and run in the same editors, so you pick one and run it at a time.</p>
+        <h3>Can ZLS and zig-analyzer run at the same time?</h3>
+        <p>No. Two Zig language servers give every diagnostic twice and both format the file, so disable ZLS (or its editor extension) before you enable zig-analyzer.</p>
+        <h3>Does zig-analyzer support build.zig.zon?</h3>
+        <p>Yes. It gives completion, goto, and inlay hints in <code>build.zig.zon</code>, highlights and formats any <code>.zon</code> file, and reads project settings from <code>zig-analyzer.zon</code>.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap prose">
+        <p><a class="btn btn-primary" href="{{=root}}#install">Install zig-analyzer</a> <a class="btn btn-ghost" href="{{=root}}zig-lsp">What is a Zig LSP?</a></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <span>zig-analyzer · <a href="https://github.com/jinzhongjia/zig-analyzer/blob/main/LICENSE">{{footer.license}}</a></span>
+      <span class="muted">{{footer.affiliation}}</span>
+    </div>
+  </footer>
+
+  <script src="/main.js"></script>
+</body>
+</html>
