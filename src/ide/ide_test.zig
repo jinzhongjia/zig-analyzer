@@ -791,6 +791,28 @@ test "signature help and parameter hints through function-typed values" {
     try testing.expectEqualStrings("a: b: first: second: first: second: ctx: len: alignment: code: msg: f: x: ", out.items);
 }
 
+test "signature help selects the argument list in a chained call" {
+    const text =
+        \\const Builder = struct {
+        \\    fn init(seed: u8) Builder { _ = seed; return .{}; }
+        \\    fn finish(_: Builder, count: u32) void { _ = count; }
+        \\};
+        \\fn use() void { Builder.init(1).finish(2); }
+    ;
+    var w: World = undefined;
+    try w.init();
+    defer w.deinit();
+    const file = (try w.add("/p/main.zig", text)).file;
+    var ctx = w.db.beginRead(w.arena.allocator());
+    defer ctx.end();
+    var r = resolver(&w, &ctx);
+    for ([_][]const u8{ "1).", "2);" }, [_][]const u8{ "seed: u8", "count: u32" }) |marker, param| {
+        const offset: u32 = @intCast(std.mem.indexOf(u8, text, marker).?);
+        const sig = try signature_help.signatureHelp(&r, file, offset) orelse return error.NoSignature;
+        try testing.expectEqualStrings(param, sig.params[sig.active]);
+    }
+}
+
 test "signature help through the vtable of std.mem.Allocator" {
     const text =
         \\const std = @import("std");

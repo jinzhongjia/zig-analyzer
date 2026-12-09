@@ -45,7 +45,9 @@ pub fn signatureHelp(r: *Resolver, file: FileId, offset: u32) resolve.Error!?Sig
     const a = try context.atSeeded(r, file, offset, true) orelse return null;
     const b = a.body;
     const call = for (b.exprs, b.expr_ranges) |e, range| {
-        if (e == .call and a.node.offset + range.start == selected.offset) break e.call;
+        // Chained calls share a start offset but end at different argument lists.
+        if (e == .call and a.node.offset + range.start == selected.offset and
+            a.node.offset + range.end == selected.range().end) break e.call;
     } else return null;
     const target = try context.callProto(r, a, call.callee) orelse return null;
     const params = try target.params(r.arena);
