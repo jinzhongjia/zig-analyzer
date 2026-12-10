@@ -9581,6 +9581,7 @@ test "completion: no names in scope at declaration, capture, label, error-set, a
         "const E = enum {\n    pani<|> = 1,\n};",
         "const E = error{\n    pani<|>\n};",
         "const E = error{\n    <|>\n};",
+        "fn f() void {\n    const x = 1<|>5;\n    _ = x;\n}",
         "fn f() void {\n    const x = 15<|>;\n    _ = x;\n}",
         "fn f() void {\n    const x = 1.5<|>;\n    _ = x;\n}",
         "fn f(x: u8) void {\n    switch (x) {\n        else =<|>> {},\n    }\n}",
@@ -9660,6 +9661,34 @@ test "completion: no names in scope at declaration, capture, label, error-set, a
             std.debug.print("scope case {d}: `{s}` missing `{s}`\n", .{ i, c[0], c[1] });
             return err;
         };
+    }
+}
+
+// Regression: with the cursor right before a number literal, completion offered nothing, as it
+// does inside a number
+test "completion before a number literal offers the names in scope" {
+    for ([_][]const u8{ "1", "0x1F", "1_000", "1.5", "1e-5" }) |literal| {
+        var w: World = undefined;
+        try w.init();
+        defer w.deinit();
+        const text = try std.mem.concat(w.arena.allocator(), u8, &.{
+            "fn take(x: anytype) void { _ = x; }\nfn f(alpha: u32) void { take(<|>",
+            literal,
+            "); }\n",
+        });
+        const added = try w.add("/p/main.zig", text);
+        var ctx = w.db.beginRead(w.arena.allocator());
+        defer ctx.end();
+        var r = resolver(&w, &ctx);
+        const items = (try completion.complete(&r, added.file, added.cursor, .{ .auto_import = false })).items;
+        var found = false;
+        for (items) |it| {
+            const range = it.replace orelse return error.MissingReplaceRange;
+            try testing.expectEqual(added.cursor, range.start);
+            try testing.expectEqual(added.cursor + @as(u32, @intCast(literal.len)), range.end);
+            if (std.mem.eql(u8, it.label, "alpha")) found = true;
+        }
+        try testing.expect(found);
     }
 }
 
