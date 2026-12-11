@@ -164,6 +164,16 @@ pub fn complete(r: *Resolver, file: FileId, offset: u32, options: Options) resol
         try addPrimitives(r, visible, p, &items);
     }
     try addPostfix(r, text, root, visible, options.snippets, &items);
+    // Before a number, every item replaces it: a client that finds the word to replace by its own
+    // rules would take only the `1` of `1.5`
+    if (pos) |p| {
+        if (p.cursor == p.start and p.start < p.end and std.ascii.isDigit(text[p.start])) {
+            const number: Item.Range = .{ .start = p.start, .end = p.end };
+            for (items.items) |*it| {
+                if (it.replace == null) it.replace = number;
+            }
+        }
+    }
     if (name == null and !options.snippets) {
         try rankExpected(items.items, expected);
         return .{ .items = items.items, .is_incomplete = incomplete };
@@ -2681,9 +2691,9 @@ const SyntaxAt = struct {
 fn syntaxAt(r: *Resolver, file: FileId, text: []const u8, root: SyntaxNode, item: u32, node: SyntaxNode, pos: Position) resolve.Error!SyntaxAt {
     if (!imports.isZigSource(r.ctx.db.env.vfs.path(file))) return .{};
     // The word starts inside a token (the digits after the `.` of `1.5`, between the characters
-    // of `=>`), or is a number
+    // of `=>`), or the cursor is inside or at the end of a number
     if (pos.prev) |p| if (p.range().end > pos.start) return .{};
-    if (pos.start < pos.end and std.ascii.isDigit(text[pos.start])) return .{};
+    if (pos.start < pos.cursor and std.ascii.isDigit(text[pos.start])) return .{};
     if (pos.kind == .member) {
         const next = nextTokenKind(root, pos.end);
         // `name: T`: already the name of a named container field
@@ -2847,9 +2857,9 @@ fn nextTokenKind(root: SyntaxNode, offset: u32) ?SyntaxKind {
 fn addKeywords(arena: Allocator, text: []const u8, visible: Visible, pos: Position, items: *std.ArrayList(Item)) Allocator.Error!void {
     const range: Item.Range = .{ .start = pos.start, .end = pos.end };
     if (visible.context == .none) {
-        // The word starts inside a token or is a number
+        // The word starts inside a token, or the cursor is inside or at the end of a number
         if (pos.prev) |p| if (p.range().end > pos.start) return;
-        if (pos.start < pos.end and std.ascii.isDigit(text[pos.start])) return;
+        if (pos.start < pos.cursor and std.ascii.isDigit(text[pos.start])) return;
         if (pos.kind != .member or betweenFields(pos.node.?, pos.start, pos.end)) return;
         for (member_keywords) |k| {
             if ((pos.after_pub and k.no_pub) or (pos.doc and k.no_doc)) continue;
@@ -3178,6 +3188,9 @@ const Position = struct {
     /// Range of the word: the identifier characters before and after the cursor
     start: u32,
     end: u32,
+    /// The cursor: a word that starts with a digit is a number only when the cursor is past its
+    /// first digit (inside or at the end of the number)
+    cursor: u32,
     /// The last token before the word (skipping comments)
     prev: ?SyntaxToken,
     /// The word immediately follows `pub`
@@ -3201,7 +3214,12 @@ const Position = struct {
 fn positionOf(arena: Allocator, root: SyntaxNode, text: []const u8, offset: u32) Allocator.Error!Position {
     var start = offset;
     while (start > 0 and isIdentChar(text[start - 1])) start -= 1;
-    var pos: Position = .{ .start = start, .end = identEnd(text, offset), .prev = tokenBefore(root, start) };
+    var pos: Position = .{ .start = start, .end = identEnd(text, offset), .cursor = offset, .prev = tokenBefore(root, start) };
+    // Right before a number literal, the word is the whole number: a `.` or a sign in `1.5` or
+    // `1e-5` is not an identifier character
+    if (start == offset) if (root.tokenAtOffset(start)) |t| if (t.kind == .number_literal and t.offset == start) {
+        pos.end = t.range().end;
+    };
     // The word starts inside a token (the digits after the `.` of `1.5`, the cursor between the
     // two characters of `=>`): neither a statement nor a member starts there
     if (pos.prev) |p| if (p.range().end > start) return pos;
