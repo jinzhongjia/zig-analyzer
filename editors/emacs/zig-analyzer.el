@@ -293,10 +293,7 @@ SETTINGS is a plist as in `zig-analyzer-settings'."
 (defun zig-analyzer--lsp-client ()
   "Return the lsp-mode client of zig-analyzer."
   (make-lsp-client
-   :new-connection
-   (lsp-stdio-connection
-    #'zig-analyzer--command
-    (lambda () (and (zig-analyzer--executable-p (zig-analyzer--command)) t)))
+   :new-connection (lsp-stdio-connection #'zig-analyzer--command)
    :major-modes '(zig-mode zig-ts-mode)
    :priority 10
    :server-id zig-analyzer--lsp-server-id))
@@ -349,7 +346,7 @@ SETTINGS is a plist as in `zig-analyzer-settings'."
 
 (defun zig-analyzer--hook-present-p (hook function)
   "Return non-nil when FUNCTION is in the value of HOOK."
-  (let ((value (symbol-value hook)))
+  (let ((value (and (boundp hook) (symbol-value hook))))
     (or (eq value function)
         (and (consp value) (memq function value)))))
 

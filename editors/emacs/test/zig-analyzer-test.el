@@ -245,6 +245,30 @@
             (should-not (memq #'zig-analyzer--project project-find-functions)))
         (zig-analyzer-mode -1))))
 
+  (ert-deftest zig-analyzer-mode-installs-hooks-before-zig-modes-load ()
+    (let ((eglot-server-programs nil)
+          (project-find-functions nil)
+          (zig-analyzer--hooks '(zig-analyzer-test-unbound-mode-hook))
+          (zig-analyzer-client 'eglot)
+          (zig-analyzer-executable "zig-analyzer")
+          (zig-analyzer-settings nil)
+          (zig-analyzer--registered-program nil)
+          (zig-analyzer--registered-client nil)
+          (zig-analyzer--lsp-setting-paths nil)
+          (zig-analyzer--installed-hooks nil))
+      (unwind-protect
+          (progn
+            (should-not (boundp 'zig-analyzer-test-unbound-mode-hook))
+            (zig-analyzer-mode 1)
+            (should (memq #'eglot-ensure
+                          (symbol-value 'zig-analyzer-test-unbound-mode-hook)))
+            (zig-analyzer-mode -1)
+            (should-not (memq #'eglot-ensure
+                              (symbol-value 'zig-analyzer-test-unbound-mode-hook))))
+        (zig-analyzer-mode -1)
+        (when (boundp 'zig-analyzer-test-unbound-mode-hook)
+          (makunbound 'zig-analyzer-test-unbound-mode-hook)))))
+
   (ert-deftest zig-analyzer-switching-clients-replaces-startup-hook ()
     (let ((eglot-server-programs nil)
           (project-find-functions nil)
