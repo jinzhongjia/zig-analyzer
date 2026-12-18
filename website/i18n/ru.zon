@@ -80,7 +80,7 @@
     .@"home.editors.zed" = "Расширение, используется вместе с расширением Zig.",
     .@"home.editors.nvim" = "Плагин <code>zig-analyzer.nvim</code> или только встроенный клиент.",
     .@"home.editors.vim" = "Плагин <code>zig-analyzer.vim</code> для yegappan/lsp или vim-lsp.",
-    .@"home.editors.emacs" = "Пакет <code>zig-analyzer.el</code> для встроенного Eglot.",
+    .@"home.editors.emacs" = "Пакет <code>zig-analyzer.el</code> для Eglot и lsp-mode.",
     .@"home.editors.other.title" = "Другие редакторы",
     .@"home.editors.other.text" = "Helix, Sublime Text, Kate, IDE от JetBrains, coc.nvim и любой LSP-клиент.",
 
@@ -149,7 +149,7 @@
     ,
 
     .@"config.emacs.p1" =
-    \\Emacs 29.1+ с <a href="https://melpa.org/#/zig-mode"><code>zig-mode</code></a> или <a href="https://melpa.org/#/zig-ts-mode"><code>zig-ts-mode</code></a>. Пакет регистрирует сервер во встроенном Eglot и запускает его в буферах Zig:
+    \\Emacs 29.1+ с <a href="https://melpa.org/#/zig-mode"><code>zig-mode</code></a> или <a href="https://melpa.org/#/zig-ts-mode"><code>zig-ts-mode</code></a>. Пакет регистрирует сервер во встроенном Eglot или в <a href="https://emacs-lsp.github.io/lsp-mode/">lsp-mode</a> и запускает его в буферах Zig:
     ,
     .@"config.emacs.p2" = "<strong>M-x zig-analyzer-install-server</strong> устанавливает версию (нужны <code>minisign</code>, <code>curl</code> и <code>tar</code>). Пакет использует <code>zig-analyzer-executable</code>, если он задан, иначе установленную версию, иначе <code>zig-analyzer</code> из <code>PATH</code>.",
     .@"config.emacs.p3" = "<code>zig-analyzer-settings</code> — это plist: массивы записываются векторами, а false — как <code>:json-false</code>. Задайте его до <code>zig-analyzer-mode</code> или выполните <code>M-x zig-analyzer-restart</code> после изменения.",

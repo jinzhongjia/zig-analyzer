@@ -198,7 +198,8 @@ call plug#end()</code></pre><button class="copy" type="button" aria-label="{{ui.
           <div class="block" data-copy><pre><code data-lang="elisp">(package-vc-install
  '(zig-analyzer . (:url "https://github.com/jinzhongjia/zig-analyzer.el")))
 (require 'zig-analyzer)
-(zig-analyzer-mode 1)</code></pre><button class="copy" type="button" aria-label="{{ui.copy_code|attr}}">{{ui.copy}}</button></div>
+(zig-analyzer-mode 1)
+;; For lsp-mode: (setq zig-analyzer-client 'lsp-mode)</code></pre><button class="copy" type="button" aria-label="{{ui.copy_code|attr}}">{{ui.copy}}</button></div>
           <h3>{{config.h.server}}</h3>
           <p>{{config.emacs.p2}}</p>
           <h3>{{config.h.settings}}</h3>

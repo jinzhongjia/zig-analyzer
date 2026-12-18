@@ -80,7 +80,7 @@
     .@"home.editors.zed" = "扩展，需与 Zig 扩展一起使用。",
     .@"home.editors.nvim" = "插件 <code>zig-analyzer.nvim</code>，或只用内置客户端。",
     .@"home.editors.vim" = "插件 <code>zig-analyzer.vim</code>，适用于 yegappan/lsp 或 vim-lsp。",
-    .@"home.editors.emacs" = "软件包 <code>zig-analyzer.el</code>，用于内置的 Eglot。",
+    .@"home.editors.emacs" = "软件包 <code>zig-analyzer.el</code>，支持 Eglot 和 lsp-mode。",
     .@"home.editors.other.title" = "其他编辑器",
     .@"home.editors.other.text" = "Helix、Sublime Text、Kate、JetBrains IDE、coc.nvim，以及任何 LSP 客户端。",
 
@@ -149,7 +149,7 @@
     ,
 
     .@"config.emacs.p1" =
-    \\Emacs 29.1+，配合 <a href="https://melpa.org/#/zig-mode"><code>zig-mode</code></a> 或 <a href="https://melpa.org/#/zig-ts-mode"><code>zig-ts-mode</code></a>。该软件包把服务器注册到内置的 Eglot，并在 Zig 缓冲区中启动它：
+    \\Emacs 29.1+ 与 <a href="https://melpa.org/#/zig-mode"><code>zig-mode</code></a> 或 <a href="https://melpa.org/#/zig-ts-mode"><code>zig-ts-mode</code></a>。软件包将服务器注册到内置的 Eglot 或 <a href="https://emacs-lsp.github.io/lsp-mode/">lsp-mode</a>，并在 Zig 缓冲区中启动：
     ,
     .@"config.emacs.p2" = "<strong>M-x zig-analyzer-install-server</strong> 安装一个版本（需要 <code>minisign</code>、<code>curl</code> 和 <code>tar</code>）。软件包在设置了 <code>zig-analyzer-executable</code> 时使用它，否则使用已安装的版本，再否则使用 <code>PATH</code> 中的 <code>zig-analyzer</code>。",
     .@"config.emacs.p3" = "<code>zig-analyzer-settings</code> 是一个 plist：数组写成向量，false 写成 <code>:json-false</code>。请在 <code>zig-analyzer-mode</code> 之前设置，或在修改后运行 <code>M-x zig-analyzer-restart</code>。",
