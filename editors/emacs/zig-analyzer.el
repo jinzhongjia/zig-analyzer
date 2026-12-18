@@ -11,12 +11,19 @@
 
 ;;; Commentary:
 
-;; Registers the zig-analyzer language server with Eglot and adds commands for
-;; the server's own requests.  It needs a Zig major mode such as `zig-mode' or
-;; `zig-ts-mode' (both on MELPA), Eglot (built in since Emacs 29), and the
-;; zig-analyzer server.
+;; Registers the zig-analyzer language server with Eglot (the default) or
+;; lsp-mode and adds commands for the server's own requests.  It needs a Zig
+;; major mode such as `zig-mode' or `zig-ts-mode' (both on MELPA), Eglot (built
+;; in since Emacs 29) or the lsp-mode package, and the zig-analyzer server.
 ;;
 ;;     (require 'zig-analyzer)
+;;     (zig-analyzer-mode 1)
+;;
+;; To use lsp-mode instead of Eglot, install lsp-mode and set
+;; `zig-analyzer-client' before enabling the mode:
+;;
+;;     (require 'zig-analyzer)
+;;     (setq zig-analyzer-client 'lsp-mode)
 ;;     (zig-analyzer-mode 1)
 ;;
 ;; The server is `zig-analyzer-executable' when set, else the release installed
@@ -33,6 +40,24 @@
 (require 'json)
 (require 'project)
 (require 'subr-x)
+
+(declare-function make-lsp-client "lsp-mode" (&rest args))
+(declare-function lsp-deferred "lsp-mode" ())
+(declare-function lsp-register-client "lsp-mode" (client))
+(declare-function lsp-register-custom-settings "lsp-mode" (props))
+(declare-function lsp-stdio-connection "lsp-mode" (command &optional test-command))
+(declare-function lsp-request "lsp-mode" (method params &rest args))
+(declare-function lsp-workspaces "lsp-mode" ())
+(declare-function lsp-workspace-restart "lsp-mode" (workspace))
+(declare-function lsp-workspace-show-log "lsp-mode" (workspace))
+(declare-function lsp--client-server-id "lsp-mode" (client))
+(declare-function lsp--workspace-client "lsp-mode" (workspace))
+(declare-function lsp--path-to-uri "lsp-mode" (path))
+
+(defvar lsp-clients)
+(defvar lsp-client-settings)
+(defvar lsp-log-io)
+(defvar lsp-response-timeout)
 
 (defgroup zig-analyzer nil
   "Zig language server integration."
@@ -85,7 +110,9 @@ must name an executable."
   :group 'zig-analyzer)
 
 (defcustom zig-analyzer-settings nil
-  "Settings sent to zig-analyzer as initializationOptions.
+  "Settings sent to zig-analyzer.
+With Eglot they are sent as initializationOptions; with lsp-mode they are
+returned from `workspace/configuration'.
 
 The value is a plist with the structure of `zig-analyzer.default.zon':
 `.build = .{ .args = .{\"-Dfoo\"} }' is
@@ -100,11 +127,28 @@ over this value."
   :type 'number
   :group 'zig-analyzer)
 
+(defcustom zig-analyzer-client 'eglot
+  "LSP client used by `zig-analyzer-setup' and `zig-analyzer-mode'.
+`eglot' uses Eglot (built in since Emacs 29).  `lsp-mode' uses the lsp-mode
+package, which must be installed."
+  :type '(choice (const :tag "Eglot" eglot)
+                 (const :tag "lsp-mode" lsp-mode))
+  :group 'zig-analyzer)
+
 (defvar zig-analyzer--registered-program nil
   "The `eglot-server-programs' entry added by `zig-analyzer-setup'.")
 
+(defvar zig-analyzer--registered-client nil
+  "The client backend registered by `zig-analyzer-setup', or nil.")
+
+(defvar zig-analyzer--lsp-setting-paths nil
+  "Paths registered in `lsp-mode' for the current `zig-analyzer-settings'.")
+
+(defconst zig-analyzer--lsp-server-id 'zig-analyzer
+  "Server id of the zig-analyzer client registered with lsp-mode.")
+
 (defconst zig-analyzer--hooks '(zig-mode-hook zig-ts-mode-hook)
-  "Major mode hooks in which `zig-analyzer-mode' starts Eglot.")
+  "Major mode hooks in which `zig-analyzer-mode' starts its LSP client.")
 
 (defconst zig-analyzer--optimize-modes '("ReleaseSafe" "ReleaseFast")
   "Optimize modes of published zig-analyzer releases.")
@@ -200,13 +244,80 @@ repository root, and keeps a file in `src' from making `src' its own root."
                       dir #'zig-analyzer--project-marker-p)))
       (cons 'transient (directory-file-name (expand-file-name root))))))
 
-;;;###autoload
-(defun zig-analyzer-setup ()
-  "Register zig-analyzer with Eglot for Zig and ZON buffers.
+(defun zig-analyzer--settings-paths (settings prefix)
+  "Return the leaf paths of SETTINGS below PREFIX as a list of (PATH . VALUE).
+SETTINGS is a plist as in `zig-analyzer-settings'."
+  (let (result)
+    (cl-loop for (key value) on settings by #'cddr
+             do (let* ((name (string-remove-prefix
+                              ":" (if (symbolp key) (symbol-name key)
+                                    (format "%s" key))))
+                       (path (concat prefix "." name)))
+                  (if (and (consp value) (keywordp (car value)))
+                      (setq result
+                            (append result
+                                    (zig-analyzer--settings-paths value path)))
+                    (setq result (append result (list (cons path value)))))))
+    result))
 
-This only adds the server to `eglot-server-programs'.  Use
-`zig-analyzer-mode' to also start Eglot in Zig buffers."
-  (interactive)
+(defun zig-analyzer--lsp-unregister-settings ()
+  "Remove the settings this package registered in lsp-mode."
+  (when (and zig-analyzer--lsp-setting-paths
+             (boundp 'lsp-client-settings))
+    (dolist (path zig-analyzer--lsp-setting-paths)
+      (remhash path lsp-client-settings)))
+  (setq zig-analyzer--lsp-setting-paths nil))
+
+(defun zig-analyzer--lsp-register-settings ()
+  "Register `zig-analyzer-settings' as lsp-mode client settings."
+  (zig-analyzer--lsp-unregister-settings)
+  (when zig-analyzer-settings
+    (let ((entries
+           (mapcar (lambda (entry)
+                     (let ((value (cdr entry)))
+                       (list (car entry) (lambda () value))))
+                   (zig-analyzer--settings-paths
+                    zig-analyzer-settings "zig-analyzer"))))
+      (setq zig-analyzer--lsp-setting-paths (mapcar #'car entries))
+      (lsp-register-custom-settings entries))))
+
+(defun zig-analyzer--lsp-client ()
+  "Return the lsp-mode client of zig-analyzer."
+  (make-lsp-client
+   :new-connection
+   (lsp-stdio-connection
+    #'zig-analyzer--command
+    (lambda () (and (zig-analyzer--executable-p (zig-analyzer--command)) t)))
+   :major-modes '(zig-mode zig-ts-mode)
+   :priority 10
+   :server-id zig-analyzer--lsp-server-id))
+
+(defun zig-analyzer--lsp-workspace ()
+  "Return the lsp-mode workspace of zig-analyzer for the current buffer, or nil."
+  (when (featurep 'lsp-mode)
+    (cl-find zig-analyzer--lsp-server-id (lsp-workspaces)
+             :key (lambda (workspace)
+                    (lsp--client-server-id
+                     (lsp--workspace-client workspace))))))
+
+(defun zig-analyzer--lsp-unregister ()
+  "Remove the lsp-mode client and settings registered by this package."
+  (zig-analyzer--lsp-unregister-settings)
+  (when (and (boundp 'lsp-clients) (hash-table-p lsp-clients))
+    (remhash zig-analyzer--lsp-server-id lsp-clients)))
+
+(defun zig-analyzer--eglot-unregister ()
+  "Remove the Eglot registration and workspace configuration of zig-analyzer."
+  (when zig-analyzer--registered-program
+    (setq eglot-server-programs
+          (delete zig-analyzer--registered-program eglot-server-programs))
+    (setq zig-analyzer--registered-program nil))
+  (setq-default eglot-workspace-configuration
+                (zig-analyzer--without-workspace-configuration
+                 (default-value 'eglot-workspace-configuration))))
+
+(defun zig-analyzer--register-eglot ()
+  "Register zig-analyzer with Eglot."
   (require 'eglot)
   (when zig-analyzer--registered-program
     (setq eglot-server-programs
@@ -218,33 +329,72 @@ This only adds the server to `eglot-server-programs'.  Use
   (setq-default eglot-workspace-configuration
                 (zig-analyzer--workspace-configuration
                  (default-value 'eglot-workspace-configuration)
-                 zig-analyzer-settings))
-  (message "zig-analyzer: registered with Eglot"))
+                 zig-analyzer-settings)))
+
+(defun zig-analyzer--register-lsp-mode ()
+  "Register zig-analyzer with lsp-mode."
+  (zig-analyzer--lsp-register-settings)
+  (lsp-register-client (zig-analyzer--lsp-client))
+  (add-to-list 'project-find-functions #'zig-analyzer--project))
+
+;;;###autoload
+(defun zig-analyzer-setup ()
+  "Register zig-analyzer with the client selected by `zig-analyzer-client'.
+
+For Eglot this adds the server to `eglot-server-programs'.  For lsp-mode it
+registers a client with higher priority than the built-in ZLS client and
+makes `zig-analyzer-settings' available through `workspace/configuration'.
+Use `zig-analyzer-mode' to also start the client in Zig buffers."
+  (interactive)
+  (unless (memq zig-analyzer-client '(eglot lsp-mode))
+    (user-error "zig-analyzer: unknown client %S" zig-analyzer-client))
+  (when (and (eq zig-analyzer-client 'lsp-mode)
+             (not (require 'lsp-mode nil t)))
+    (user-error "zig-analyzer: lsp-mode is not installed"))
+  (when (and zig-analyzer--registered-client
+             (not (eq zig-analyzer--registered-client zig-analyzer-client)))
+    (pcase zig-analyzer--registered-client
+      ('eglot (zig-analyzer--eglot-unregister))
+      ('lsp-mode (zig-analyzer--lsp-unregister))))
+  (pcase zig-analyzer-client
+    ('eglot
+     (zig-analyzer--register-eglot)
+     (setq zig-analyzer--registered-client 'eglot)
+     (message "zig-analyzer: registered with Eglot"))
+    ('lsp-mode
+     (zig-analyzer--register-lsp-mode)
+     (setq zig-analyzer--registered-client 'lsp-mode)
+     (message "zig-analyzer: registered with lsp-mode"))))
+
+(defun zig-analyzer--unregister ()
+  "Remove the registration and settings of the active LSP client."
+  (pcase zig-analyzer--registered-client
+    ('eglot (zig-analyzer--eglot-unregister))
+    ('lsp-mode (zig-analyzer--lsp-unregister)))
+  (setq zig-analyzer--registered-client nil)
+  (setq project-find-functions
+        (delete #'zig-analyzer--project project-find-functions)))
 
 ;;;###autoload
 (define-minor-mode zig-analyzer-mode
   "Start the zig-analyzer server for Zig and ZON buffers.
 
-When enabled, register zig-analyzer with Eglot and call `eglot-ensure' in
+When enabled, register zig-analyzer with `zig-analyzer-client' and start it in
 `zig-mode' and `zig-ts-mode' buffers."
   :global t
   :group 'zig-analyzer
   (if zig-analyzer-mode
       (progn
         (zig-analyzer-setup)
-        (dolist (hook zig-analyzer--hooks)
-          (add-hook hook #'eglot-ensure)))
+        (let ((start (if (eq zig-analyzer-client 'lsp-mode)
+                         #'lsp-deferred
+                       #'eglot-ensure)))
+          (dolist (hook zig-analyzer--hooks)
+            (add-hook hook start))))
     (dolist (hook zig-analyzer--hooks)
-      (remove-hook hook #'eglot-ensure))
-    (setq project-find-functions
-          (delete #'zig-analyzer--project project-find-functions))
-    (setq-default eglot-workspace-configuration
-                  (zig-analyzer--without-workspace-configuration
-                   (default-value 'eglot-workspace-configuration)))
-    (when zig-analyzer--registered-program
-      (setq eglot-server-programs
-            (delete zig-analyzer--registered-program eglot-server-programs))
-      (setq zig-analyzer--registered-program nil))))
+      (remove-hook hook #'eglot-ensure)
+      (remove-hook hook #'lsp-deferred))
+    (zig-analyzer--unregister)))
 
 (defun zig-analyzer--current-server ()
   "Return the Eglot server that serves the current buffer."
@@ -253,16 +403,21 @@ When enabled, register zig-analyzer with Eglot and call `eglot-ensure' in
 
 (defun zig-analyzer--request (method params)
   "Send METHOD (a keyword) with PARAMS to the current zig-analyzer server."
-  (jsonrpc-request (zig-analyzer--current-server) method params
-                   :timeout zig-analyzer-request-timeout))
+  (if (zig-analyzer--lsp-workspace)
+      (let ((lsp-response-timeout zig-analyzer-request-timeout))
+        (lsp-request (substring (symbol-name method) 1) params))
+    (jsonrpc-request (zig-analyzer--current-server) method params
+                     :timeout zig-analyzer-request-timeout)))
 
 (declare-function eglot--path-to-uri "eglot" (path))
 
 (defun zig-analyzer--path-to-uri (path)
-  "Return PATH as a file URI, for the Eglot version in use."
-  (if (fboundp 'eglot-path-to-uri)
-      (eglot-path-to-uri path)
-    (eglot--path-to-uri path)))
+  "Return PATH as a file URI for the active client."
+  (if (zig-analyzer--lsp-workspace)
+      (lsp--path-to-uri path)
+    (if (fboundp 'eglot-path-to-uri)
+        (eglot-path-to-uri path)
+      (eglot--path-to-uri path))))
 
 (defun zig-analyzer--text-document ()
   "Return the textDocument parameter for the current buffer."
@@ -518,6 +673,7 @@ a non-nil `zig-analyzer-executable' stays in use instead."
          (completing-read "Optimize: " zig-analyzer--optimize-modes
                           nil t nil nil "ReleaseSafe")))
   (let ((server (ignore-errors (eglot-current-server)))
+        (workspace (zig-analyzer--lsp-workspace))
         (buffer (current-buffer)))
     (let ((installed (zig-analyzer--install version optimize)))
       (message "zig-analyzer: installed %s" (cdr installed))
@@ -527,6 +683,12 @@ a non-nil `zig-analyzer-executable' stays in use instead."
       (cond
        (zig-analyzer-executable
         (message "zig-analyzer-executable is set, so the installed release is not used"))
+       (workspace
+        (condition-case err
+            (lsp-workspace-restart workspace)
+          (error
+           (message "zig-analyzer: installed, but restarting lsp-mode failed: %s"
+                    (error-message-string err)))))
        ((and server zig-analyzer--registered-program)
         (condition-case err
             (zig-analyzer--restart-server server buffer)
@@ -536,6 +698,12 @@ a non-nil `zig-analyzer-executable' stays in use instead."
        (t
         (message "zig-analyzer: new Zig buffers use the installed release")))
       installed)))
+
+(defun zig-analyzer--encode-json (value)
+  "Return VALUE encoded as a JSON string."
+  (condition-case nil
+      (json-serialize value :null-object nil :false-object :json-false)
+    (error (json-encode value))))
 
 (defun zig-analyzer--display (name result)
   "Show RESULT in a `special-mode' buffer named after NAME."
@@ -550,7 +718,7 @@ a non-nil `zig-analyzer-executable' stays in use instead."
           (insert result)
           (unless (bolp) (insert "\n")))
          (t
-          (insert (json-encode result))
+          (insert (zig-analyzer--encode-json result))
           (goto-char (point-min))
           (json-pretty-print-buffer)
           (unless (bolp) (insert "\n"))))
@@ -603,15 +771,21 @@ a non-nil `zig-analyzer-executable' stays in use instead."
 (defun zig-analyzer-restart ()
   "Restart the zig-analyzer server of the current buffer."
   (interactive)
-  (let ((server (zig-analyzer--current-server))
-        (buffer (current-buffer)))
-    (zig-analyzer--restart-server server buffer)))
+  (if-let* ((workspace (zig-analyzer--lsp-workspace)))
+      (lsp-workspace-restart workspace)
+    (let ((server (zig-analyzer--current-server))
+          (buffer (current-buffer)))
+      (zig-analyzer--restart-server server buffer))))
 
 ;;;###autoload
 (defun zig-analyzer-show-log ()
-  "Show the Eglot events buffer of the current server."
+  "Show the log buffer of the current server."
   (interactive)
-  (eglot-events-buffer (zig-analyzer--current-server)))
+  (if-let* ((workspace (zig-analyzer--lsp-workspace)))
+      (if lsp-log-io
+          (lsp-workspace-show-log workspace)
+        (pop-to-buffer (get-buffer-create "*lsp-log*")))
+    (eglot-events-buffer (zig-analyzer--current-server))))
 
 (provide 'zig-analyzer)
 

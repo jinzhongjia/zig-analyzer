@@ -430,6 +430,9 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q emacs-nox minisign
           emacs --version | head -n 1
+      - name: Install lsp-mode
+        run: |
+          emacs -Q --batch --eval "(progn (require 'package) (add-to-list 'package-archives '(\"melpa\" . \"https://melpa.org/packages/\") t) (package-refresh-contents) (package-install 'lsp-mode))"
       # The install test signs its fake releases with Node
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -437,6 +440,7 @@ jobs:
       - name: Emacs package
         working-directory: editors/emacs
         run: |
-          emacs -Q --batch -L . -l test/zig-analyzer-test.el -f ert-run-tests-batch-and-exit
-          emacs -Q --batch -L . -l test/install.el
-          timeout 900 emacs -Q --batch -L . -l test/smoke.el
+          emacs -Q --batch --eval "(require 'package)" --eval "(package-initialize)" -L . -l test/zig-analyzer-test.el -f ert-run-tests-batch-and-exit
+          emacs -Q --batch --eval "(require 'package)" --eval "(package-initialize)" -L . -l test/install.el
+          timeout 900 emacs -Q --batch --eval "(require 'package)" --eval "(package-initialize)" -L . -l test/smoke.el
+          timeout 900 emacs -Q --batch --eval "(require 'package)" --eval "(package-initialize)" -L . -l test/smoke-lsp.el

@@ -37,9 +37,12 @@
 
 (ert-deftest zig-analyzer-setup-registers-and-replaces ()
   (let ((eglot-server-programs '(((zig-mode zig-ts-mode) . ("zls"))))
+        (zig-analyzer-client 'eglot)
         (zig-analyzer-executable "zig-analyzer")
         (zig-analyzer-settings nil)
-        (zig-analyzer--registered-program nil))
+        (zig-analyzer--registered-program nil)
+        (zig-analyzer--registered-client nil)
+        (zig-analyzer--lsp-setting-paths nil))
     (zig-analyzer-setup)
     (should (equal (car eglot-server-programs)
                    '((zig-mode zig-ts-mode) "zig-analyzer")))
@@ -53,6 +56,17 @@
       (should (= 1 (seq-count (lambda (entry)
                                 (equal (cadr entry) "zig-analyzer"))
                               eglot-server-programs))))))
+
+(ert-deftest zig-analyzer-settings-paths ()
+  (should (equal (zig-analyzer--settings-paths
+                  '(:build (:args ["-Dfoo"] :enable :json-false)
+                    :inlay_hints (:types :json-false)
+                    :zig (:path "/opt/zig"))
+                  "zig-analyzer")
+                 '(("zig-analyzer.build.args" . ["-Dfoo"])
+                   ("zig-analyzer.build.enable" . :json-false)
+                   ("zig-analyzer.inlay_hints.types" . :json-false)
+                   ("zig-analyzer.zig.path" . "/opt/zig")))))
 
 (ert-deftest zig-analyzer-workspace-configuration ()
   (should (equal (zig-analyzer--workspace-configuration
@@ -143,9 +157,12 @@
         (project-find-functions nil)
         (zig-mode-hook nil)
         (zig-ts-mode-hook nil)
+        (zig-analyzer-client 'eglot)
         (zig-analyzer-executable "zig-analyzer")
         (zig-analyzer-settings nil)
-        (zig-analyzer--registered-program nil))
+        (zig-analyzer--registered-program nil)
+        (zig-analyzer--registered-client nil)
+        (zig-analyzer--lsp-setting-paths nil))
     (unwind-protect
         (progn
           (zig-analyzer-mode 1)
@@ -163,6 +180,55 @@
           (should-not eglot-server-programs))
       (zig-analyzer-mode -1))))
 
+(when (require 'lsp-mode nil t)
+  (ert-deftest zig-analyzer-lsp-mode-setup-and-unregister ()
+    (let ((eglot-server-programs nil)
+          (project-find-functions nil)
+          (zig-mode-hook nil)
+          (zig-ts-mode-hook nil)
+          (zig-analyzer-client 'lsp-mode)
+          (zig-analyzer-executable "zig-analyzer")
+          (zig-analyzer-settings '(:build (:args ["-Dfoo"])
+                                    :inlay_hints (:types :json-false)))
+          (zig-analyzer--registered-program nil)
+          (zig-analyzer--registered-client nil)
+          (zig-analyzer--lsp-setting-paths nil))
+      (unwind-protect
+          (progn
+            (zig-analyzer-mode 1)
+            (should zig-analyzer-mode)
+            (let ((client (gethash 'zig-analyzer lsp-clients)))
+              (should client)
+              (should (eq (lsp--client-server-id client) 'zig-analyzer))
+              (should (equal (lsp--client-major-modes client)
+                             '(zig-mode zig-ts-mode)))
+              (should (> (lsp--client-priority client) -1)))
+            (should (memq #'lsp-deferred zig-mode-hook))
+            (should (memq #'lsp-deferred zig-ts-mode-hook))
+            (should-not (memq #'eglot-ensure zig-mode-hook))
+            (should (memq #'zig-analyzer--project project-find-functions))
+            (should-not eglot-server-programs)
+            (let ((entry (gethash "zig-analyzer.build.args" lsp-client-settings)))
+              (should entry)
+              (should (equal (funcall (car entry)) ["-Dfoo"])))
+            (let ((section (lsp-configuration-section "zig-analyzer")))
+              (should (equal (gethash "args"
+                                      (gethash "build"
+                                               (gethash "zig-analyzer" section)))
+                             ["-Dfoo"]))
+              (should (eq (gethash "types"
+                                   (gethash "inlay_hints"
+                                            (gethash "zig-analyzer" section)))
+                          :json-false)))
+            (zig-analyzer-mode -1)
+            (should-not zig-analyzer-mode)
+            (should-not (gethash 'zig-analyzer lsp-clients))
+            (should-not (gethash "zig-analyzer.build.args" lsp-client-settings))
+            (should-not (memq #'lsp-deferred zig-mode-hook))
+            (should-not (memq #'lsp-deferred zig-ts-mode-hook))
+            (should-not (memq #'zig-analyzer--project project-find-functions)))
+        (zig-analyzer-mode -1)))))
+
 (ert-deftest zig-analyzer-display-json-and-text ()
   (cl-letf (((symbol-function 'pop-to-buffer) #'identity))
     (let ((buffer (zig-analyzer--display "test" '(:a 1 :b ["x"]))))
@@ -172,7 +238,12 @@
         (should (string-match-p "\"x\"" (buffer-string)))))
     (let ((buffer (zig-analyzer--display "tree" "root\n  child\n")))
       (with-current-buffer buffer
-        (should (equal (buffer-string) "root\n  child\n"))))))
+        (should (equal (buffer-string) "root\n  child\n"))))
+    (let ((result (make-hash-table :test 'equal)))
+      (puthash "ok" t result)
+      (let ((buffer (zig-analyzer--display "lsp" result)))
+        (with-current-buffer buffer
+          (should (string-match-p "\"ok\": true" (buffer-string))))))))
 
 (ert-deftest zig-analyzer-commands-send-requests ()
   (let ((requests nil)
