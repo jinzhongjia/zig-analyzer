@@ -152,7 +152,7 @@
     \\Emacs 29.1+ with <a href="https://melpa.org/#/zig-mode"><code>zig-mode</code></a> or <a href="https://melpa.org/#/zig-ts-mode"><code>zig-ts-mode</code></a>. The package registers the server with the built-in Eglot, or with <a href="https://emacs-lsp.github.io/lsp-mode/">lsp-mode</a>, and starts it in Zig buffers:
     ,
     .@"config.emacs.p2" = "<strong>M-x zig-analyzer-install-server</strong> installs a release (it needs <code>minisign</code>, <code>curl</code>, and <code>tar</code>). The package uses <code>zig-analyzer-executable</code> when set, else the installed release, else <code>zig-analyzer</code> in <code>PATH</code>.",
-    .@"config.emacs.p3" = "<code>zig-analyzer-settings</code> is a plist: arrays are vectors, and false is <code>:json-false</code>. Set it before <code>zig-analyzer-mode</code>, or run <code>M-x zig-analyzer-restart</code> after a change.",
+    .@"config.emacs.p3" = "<code>zig-analyzer-settings</code> is a plist: arrays are vectors, and false is <code>:json-false</code>. Set it before <code>zig-analyzer-mode</code>, or run <code>M-x zig-analyzer-setup</code> and then <code>M-x zig-analyzer-restart</code> after a change.",
     .@"config.emacs.p4" =
     \\<code>M-x zig-analyzer-status</code>, <code>zig-analyzer-file-status</code>, <code>zig-analyzer-syntax-tree</code>, <code>zig-analyzer-module-graph</code>, <code>zig-analyzer-reload-workspace</code>, <code>zig-analyzer-restart</code>, and <code>zig-analyzer-show-log</code>. <a href="https://github.com/jinzhongjia/zig-analyzer.el">Package repository →</a>
     ,

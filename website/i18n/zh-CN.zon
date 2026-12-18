@@ -152,7 +152,7 @@
     \\Emacs 29.1+ 与 <a href="https://melpa.org/#/zig-mode"><code>zig-mode</code></a> 或 <a href="https://melpa.org/#/zig-ts-mode"><code>zig-ts-mode</code></a>。软件包将服务器注册到内置的 Eglot 或 <a href="https://emacs-lsp.github.io/lsp-mode/">lsp-mode</a>，并在 Zig 缓冲区中启动：
     ,
     .@"config.emacs.p2" = "<strong>M-x zig-analyzer-install-server</strong> 安装一个版本（需要 <code>minisign</code>、<code>curl</code> 和 <code>tar</code>）。软件包在设置了 <code>zig-analyzer-executable</code> 时使用它，否则使用已安装的版本，再否则使用 <code>PATH</code> 中的 <code>zig-analyzer</code>。",
-    .@"config.emacs.p3" = "<code>zig-analyzer-settings</code> 是一个 plist：数组写成向量，false 写成 <code>:json-false</code>。请在 <code>zig-analyzer-mode</code> 之前设置，或在修改后运行 <code>M-x zig-analyzer-restart</code>。",
+    .@"config.emacs.p3" = "<code>zig-analyzer-settings</code> 是 plist：数组是向量，false 是 <code>:json-false</code>。在 <code>zig-analyzer-mode</code> 之前设置，或者在修改后运行 <code>M-x zig-analyzer-setup</code>，然后运行 <code>M-x zig-analyzer-restart</code>。",
     .@"config.emacs.p4" =
     \\<code>M-x zig-analyzer-status</code>、<code>zig-analyzer-file-status</code>、<code>zig-analyzer-syntax-tree</code>、<code>zig-analyzer-module-graph</code>、<code>zig-analyzer-reload-workspace</code>、<code>zig-analyzer-restart</code> 和 <code>zig-analyzer-show-log</code>。<a href="https://github.com/jinzhongjia/zig-analyzer.el">软件包仓库 →</a>
     ,

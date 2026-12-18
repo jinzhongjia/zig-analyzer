@@ -152,7 +152,7 @@
     \\Emacs 29.1+ avec <a href="https://melpa.org/#/zig-mode"><code>zig-mode</code></a> ou <a href="https://melpa.org/#/zig-ts-mode"><code>zig-ts-mode</code></a>. Le paquet enregistre le serveur auprès d’Eglot intégré ou de <a href="https://emacs-lsp.github.io/lsp-mode/">lsp-mode</a> et le démarre dans les buffers Zig :
     ,
     .@"config.emacs.p2" = "<strong>M-x zig-analyzer-install-server</strong> installe une version (il faut <code>minisign</code>, <code>curl</code> et <code>tar</code>). Le paquet utilise <code>zig-analyzer-executable</code> s’il est défini, sinon la version installée, sinon <code>zig-analyzer</code> dans le <code>PATH</code>.",
-    .@"config.emacs.p3" = "<code>zig-analyzer-settings</code> est une plist : les tableaux sont des vecteurs, et false s’écrit <code>:json-false</code>. Définissez-la avant <code>zig-analyzer-mode</code>, ou lancez <code>M-x zig-analyzer-restart</code> après une modification.",
+    .@"config.emacs.p3" = "<code>zig-analyzer-settings</code> est une plist : les tableaux sont des vecteurs, et false s’écrit <code>:json-false</code>. Définissez-la avant <code>zig-analyzer-mode</code>, ou lancez <code>M-x zig-analyzer-setup</code> puis <code>M-x zig-analyzer-restart</code> après une modification.",
     .@"config.emacs.p4" =
     \\<code>M-x zig-analyzer-status</code>, <code>zig-analyzer-file-status</code>, <code>zig-analyzer-syntax-tree</code>, <code>zig-analyzer-module-graph</code>, <code>zig-analyzer-reload-workspace</code>, <code>zig-analyzer-restart</code> et <code>zig-analyzer-show-log</code>. <a href="https://github.com/jinzhongjia/zig-analyzer.el">Dépôt du paquet →</a>
     ,

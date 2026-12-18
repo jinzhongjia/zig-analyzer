@@ -152,7 +152,7 @@
     \\Emacs 29.1+와 <a href="https://melpa.org/#/zig-mode"><code>zig-mode</code></a> 또는 <a href="https://melpa.org/#/zig-ts-mode"><code>zig-ts-mode</code></a>. 패키지는 내장 Eglot 또는 <a href="https://emacs-lsp.github.io/lsp-mode/">lsp-mode</a>에 서버를 등록하고 Zig 버퍼에서 시작합니다:
     ,
     .@"config.emacs.p2" = "<strong>M-x zig-analyzer-install-server</strong>는 릴리스를 설치합니다(<code>minisign</code>, <code>curl</code>, <code>tar</code> 필요). 패키지는 <code>zig-analyzer-executable</code>이 설정되어 있으면 그것을, 없으면 설치된 릴리스를, 그것도 없으면 <code>PATH</code>의 <code>zig-analyzer</code>를 사용합니다.",
-    .@"config.emacs.p3" = "<code>zig-analyzer-settings</code>는 plist입니다. 배열은 벡터로, false는 <code>:json-false</code>로 씁니다. <code>zig-analyzer-mode</code>보다 먼저 설정하거나, 바꾼 뒤 <code>M-x zig-analyzer-restart</code>를 실행하세요.",
+    .@"config.emacs.p3" = "<code>zig-analyzer-settings</code>는 plist입니다. 배열은 벡터로, false는 <code>:json-false</code>로 씁니다. <code>zig-analyzer-mode</code>보다 먼저 설정하거나, 바꾼 뒤 <code>M-x zig-analyzer-setup</code>을 실행한 다음 <code>M-x zig-analyzer-restart</code>를 실행하세요.",
     .@"config.emacs.p4" =
     \\<code>M-x zig-analyzer-status</code>, <code>zig-analyzer-file-status</code>, <code>zig-analyzer-syntax-tree</code>, <code>zig-analyzer-module-graph</code>, <code>zig-analyzer-reload-workspace</code>, <code>zig-analyzer-restart</code>, <code>zig-analyzer-show-log</code>. <a href="https://github.com/jinzhongjia/zig-analyzer.el">패키지 저장소 →</a>
     ,
