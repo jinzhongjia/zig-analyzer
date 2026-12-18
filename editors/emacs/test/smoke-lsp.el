@@ -75,6 +75,7 @@
   (setq zig-analyzer-client 'lsp-mode
         zig-analyzer-request-timeout 120
         lsp-auto-guess-root t
+        lsp-auto-configure nil
         lsp-session-file nil
         lsp-response-timeout 120)
   (zig-analyzer-setup)

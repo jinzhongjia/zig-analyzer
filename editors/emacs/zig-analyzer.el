@@ -56,6 +56,7 @@
 
 (defvar lsp-clients)
 (defvar lsp-client-settings)
+(defvar lsp--cur-workspace)
 (defvar lsp-log-io)
 (defvar lsp-response-timeout)
 
@@ -144,8 +145,16 @@ package, which must be installed."
 (defvar zig-analyzer--lsp-setting-paths nil
   "Paths registered in `lsp-mode' for the current `zig-analyzer-settings'.")
 
+(defvar zig-analyzer--installed-hooks nil
+  "Startup hooks installed by `zig-analyzer-mode', as (HOOK . FUNCTION) pairs.")
+
 (defconst zig-analyzer--lsp-server-id 'zig-analyzer
   "Server id of the zig-analyzer client registered with lsp-mode.")
+
+(defconst zig-analyzer--lsp-server-ids
+  (list zig-analyzer--lsp-server-id
+        (intern (format "%s-tramp" zig-analyzer--lsp-server-id)))
+  "Server ids registered with lsp-mode for local and remote workspaces.")
 
 (defconst zig-analyzer--hooks '(zig-mode-hook zig-ts-mode-hook)
   "Major mode hooks in which `zig-analyzer-mode' starts its LSP client.")
@@ -295,16 +304,17 @@ SETTINGS is a plist as in `zig-analyzer-settings'."
 (defun zig-analyzer--lsp-workspace ()
   "Return the lsp-mode workspace of zig-analyzer for the current buffer, or nil."
   (when (featurep 'lsp-mode)
-    (cl-find zig-analyzer--lsp-server-id (lsp-workspaces)
-             :key (lambda (workspace)
-                    (lsp--client-server-id
-                     (lsp--workspace-client workspace))))))
+    (cl-find-if (lambda (workspace)
+                  (memq (lsp--client-server-id (lsp--workspace-client workspace))
+                        zig-analyzer--lsp-server-ids))
+                (lsp-workspaces))))
 
 (defun zig-analyzer--lsp-unregister ()
   "Remove the lsp-mode client and settings registered by this package."
   (zig-analyzer--lsp-unregister-settings)
   (when (and (boundp 'lsp-clients) (hash-table-p lsp-clients))
-    (remhash zig-analyzer--lsp-server-id lsp-clients)))
+    (dolist (id zig-analyzer--lsp-server-ids)
+      (remhash id lsp-clients))))
 
 (defun zig-analyzer--eglot-unregister ()
   "Remove the Eglot registration and workspace configuration of zig-analyzer."
@@ -337,6 +347,31 @@ SETTINGS is a plist as in `zig-analyzer-settings'."
   (lsp-register-client (zig-analyzer--lsp-client))
   (add-to-list 'project-find-functions #'zig-analyzer--project))
 
+(defun zig-analyzer--hook-present-p (hook function)
+  "Return non-nil when FUNCTION is in the value of HOOK."
+  (let ((value (symbol-value hook)))
+    (or (eq value function)
+        (and (consp value) (memq function value)))))
+
+(defun zig-analyzer--remove-startup-hooks ()
+  "Remove the startup hooks installed by `zig-analyzer-mode'."
+  (dolist (entry zig-analyzer--installed-hooks)
+    (remove-hook (car entry) (cdr entry)))
+  (setq zig-analyzer--installed-hooks nil))
+
+(defun zig-analyzer--install-startup-hooks ()
+  "Start the selected client in the Zig mode hooks.
+Replace the hooks this package installed previously, and leave hooks that
+were already in the mode hooks before the mode was enabled in place."
+  (zig-analyzer--remove-startup-hooks)
+  (let ((start (if (eq zig-analyzer-client 'lsp-mode)
+                   #'lsp-deferred
+                 #'eglot-ensure)))
+    (dolist (hook zig-analyzer--hooks)
+      (unless (zig-analyzer--hook-present-p hook start)
+        (add-hook hook start)
+        (push (cons hook start) zig-analyzer--installed-hooks)))))
+
 ;;;###autoload
 (defun zig-analyzer-setup ()
   "Register zig-analyzer with the client selected by `zig-analyzer-client'.
@@ -364,7 +399,9 @@ Use `zig-analyzer-mode' to also start the client in Zig buffers."
     ('lsp-mode
      (zig-analyzer--register-lsp-mode)
      (setq zig-analyzer--registered-client 'lsp-mode)
-     (message "zig-analyzer: registered with lsp-mode"))))
+     (message "zig-analyzer: registered with lsp-mode")))
+  (when zig-analyzer--installed-hooks
+    (zig-analyzer--install-startup-hooks)))
 
 (defun zig-analyzer--unregister ()
   "Remove the registration and settings of the active LSP client."
@@ -386,14 +423,8 @@ When enabled, register zig-analyzer with `zig-analyzer-client' and start it in
   (if zig-analyzer-mode
       (progn
         (zig-analyzer-setup)
-        (let ((start (if (eq zig-analyzer-client 'lsp-mode)
-                         #'lsp-deferred
-                       #'eglot-ensure)))
-          (dolist (hook zig-analyzer--hooks)
-            (add-hook hook start))))
-    (dolist (hook zig-analyzer--hooks)
-      (remove-hook hook #'eglot-ensure)
-      (remove-hook hook #'lsp-deferred))
+        (zig-analyzer--install-startup-hooks))
+    (zig-analyzer--remove-startup-hooks)
     (zig-analyzer--unregister)))
 
 (defun zig-analyzer--current-server ()
@@ -403,8 +434,9 @@ When enabled, register zig-analyzer with `zig-analyzer-client' and start it in
 
 (defun zig-analyzer--request (method params)
   "Send METHOD (a keyword) with PARAMS to the current zig-analyzer server."
-  (if (zig-analyzer--lsp-workspace)
-      (let ((lsp-response-timeout zig-analyzer-request-timeout))
+  (if-let* ((workspace (zig-analyzer--lsp-workspace)))
+      (let ((lsp-response-timeout zig-analyzer-request-timeout)
+            (lsp--cur-workspace workspace))
         (lsp-request (substring (symbol-name method) 1) params))
     (jsonrpc-request (zig-analyzer--current-server) method params
                      :timeout zig-analyzer-request-timeout)))
