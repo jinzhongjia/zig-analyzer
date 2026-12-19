@@ -1,9 +1,9 @@
 # zig-analyzer for Emacs
 
 Emacs package for the [zig-analyzer](https://github.com/jinzhongjia/zig-analyzer) Zig language
-server: registers it with [Eglot](https://www.gnu.org/software/emacs/manual/html_node/eglot/) for
-`.zig` and `.zon` files, starts Eglot automatically, and adds commands for the server's own
-requests.
+server: registers it with [Eglot](https://www.gnu.org/software/emacs/manual/html_node/eglot/) or
+[lsp-mode](https://emacs-lsp.github.io/lsp-mode/) for `.zig` and `.zon` files, starts the client
+automatically, and adds commands for the server's own requests.
 
 This repository is a read-only mirror of
 [`editors/emacs`](https://github.com/jinzhongjia/zig-analyzer/tree/main/editors/emacs) in the
@@ -13,6 +13,7 @@ requests there.
 ## Requirements
 
 - Emacs 29.1 or later (Eglot is built in).
+- For lsp-mode: the [`lsp-mode`](https://melpa.org/#/lsp-mode) package from MELPA.
 - A Zig major mode: [`zig-mode`](https://melpa.org/#/zig-mode) or
   [`zig-ts-mode`](https://melpa.org/#/zig-ts-mode) from MELPA. Both cover `.zig` and `.zon`;
   `zig-ts-mode` needs Emacs 30.1+ and a tree-sitter Zig grammar.
@@ -48,9 +49,10 @@ With `use-package` and a local checkout:
   :config (zig-analyzer-mode 1))
 ```
 
-`zig-analyzer-mode` registers the server with Eglot and calls `eglot-ensure` in `zig-mode` and
-`zig-ts-mode` buffers. Without it, `M-x zig-analyzer-setup` only registers the server, and
-`M-x eglot` starts it manually.
+`zig-analyzer-mode` registers the server with the client selected by `zig-analyzer-client`
+(`eglot` by default, or `lsp-mode`) and starts it in `zig-mode` and `zig-ts-mode` buffers. Without
+it, `M-x zig-analyzer-setup` only registers the server, and `M-x eglot` or `M-x lsp` starts it
+manually.
 
 ## Server
 
@@ -100,7 +102,8 @@ in the project root takes precedence over these settings.
 `zig-analyzer-install-server` downloads and installs a checked release,
 `zig-analyzer-reload-workspace` reruns `build.zig` and reloads the projects,
 `zig-analyzer-restart` restarts the server, and `zig-analyzer-show-log` opens the Eglot events
-buffer.
+buffer, or the lsp-mode log buffer (`*lsp-log*`, or the server's I/O log when `lsp-log-io` is
+non-nil).
 
 Example key bindings:
 
@@ -113,8 +116,21 @@ Example key bindings:
 
 ## lsp-mode
 
-The package uses Eglot only. With `lsp-mode`, register `zig-analyzer` as a client for the `zig`
-language and do not load `lsp-zig`, which starts ZLS. Eglot is the supported path.
+Install `lsp-mode` and set `zig-analyzer-client` to `lsp-mode` before enabling the mode:
+
+```elisp
+(require 'zig-analyzer)
+(setq zig-analyzer-client 'lsp-mode)
+(zig-analyzer-mode 1)
+```
+
+The package registers an lsp-mode client for `zig-mode` and `zig-ts-mode` with a higher priority
+than the built-in ZLS client, so ZLS is not started; if `lsp-enabled-clients` is non-nil, include
+`zig-analyzer` in it. `zig-analyzer-settings` is returned as the `zig-analyzer` section of
+`workspace/configuration`, and the package's project function finds the `build.zig`/`.git` root
+(also from a file in `src`). Set `lsp-auto-guess-root` to non-nil to use that root without
+lsp-mode's project import prompt, or answer the prompt once. Set the settings before enabling the
+mode, or run `M-x zig-analyzer-setup` and `M-x zig-analyzer-restart` after changing them.
 
 ## Test
 
@@ -135,4 +151,11 @@ The smoke test opens a copy of `editors/test-project` and needs Zig 0.17 in `PAT
 
 ```sh
 ZIG_ANALYZER=/path/to/zig-analyzer emacs -Q --batch -L . -l test/smoke.el
+```
+
+The lsp-mode smoke test does the same through lsp-mode and needs the lsp-mode package on the load
+path (for example with `--eval "(progn (require 'package) (package-initialize))"`):
+
+```sh
+ZIG_ANALYZER=/path/to/zig-analyzer emacs -Q --batch -L . -l test/smoke-lsp.el
 ```

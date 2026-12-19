@@ -80,7 +80,7 @@
     .@"home.editors.zed" = "拡張機能。Zig 拡張機能と併用します。",
     .@"home.editors.nvim" = "プラグイン <code>zig-analyzer.nvim</code>、または組み込みクライアントのみ。",
     .@"home.editors.vim" = "プラグイン <code>zig-analyzer.vim</code>。yegappan/lsp または vim-lsp 用。",
-    .@"home.editors.emacs" = "パッケージ <code>zig-analyzer.el</code>。組み込みの Eglot 用。",
+    .@"home.editors.emacs" = "パッケージ <code>zig-analyzer.el</code>。Eglot と lsp-mode 用。",
     .@"home.editors.other.title" = "その他のエディター",
     .@"home.editors.other.text" = "Helix、Sublime Text、Kate、JetBrains IDE、coc.nvim、その他あらゆる LSP クライアント。",
 
@@ -149,10 +149,10 @@
     ,
 
     .@"config.emacs.p1" =
-    \\Emacs 29.1+ と <a href="https://melpa.org/#/zig-mode"><code>zig-mode</code></a> または <a href="https://melpa.org/#/zig-ts-mode"><code>zig-ts-mode</code></a>。パッケージは組み込みの Eglot にサーバーを登録し、Zig バッファーで起動します：
+    \\Emacs 29.1+ と <a href="https://melpa.org/#/zig-mode"><code>zig-mode</code></a> または <a href="https://melpa.org/#/zig-ts-mode"><code>zig-ts-mode</code></a>。パッケージは組み込みの Eglot または <a href="https://emacs-lsp.github.io/lsp-mode/">lsp-mode</a> にサーバーを登録し、Zig バッファーで起動します：
     ,
     .@"config.emacs.p2" = "<strong>M-x zig-analyzer-install-server</strong> はリリースをインストールします（<code>minisign</code>、<code>curl</code>、<code>tar</code> が必要）。パッケージは、<code>zig-analyzer-executable</code> が設定されていればそれを、なければインストール済みのリリースを、それもなければ <code>PATH</code> の <code>zig-analyzer</code> を使います。",
-    .@"config.emacs.p3" = "<code>zig-analyzer-settings</code> は plist です。配列はベクター、false は <code>:json-false</code> で表します。<code>zig-analyzer-mode</code> の前に設定するか、変更後に <code>M-x zig-analyzer-restart</code> を実行してください。",
+    .@"config.emacs.p3" = "<code>zig-analyzer-settings</code> は plist です。配列はベクター、false は <code>:json-false</code> で表します。<code>zig-analyzer-mode</code> の前に設定するか、変更後に <code>M-x zig-analyzer-setup</code> を実行してから <code>M-x zig-analyzer-restart</code> を実行してください。",
     .@"config.emacs.p4" =
     \\<code>M-x zig-analyzer-status</code>、<code>zig-analyzer-file-status</code>、<code>zig-analyzer-syntax-tree</code>、<code>zig-analyzer-module-graph</code>、<code>zig-analyzer-reload-workspace</code>、<code>zig-analyzer-restart</code>、<code>zig-analyzer-show-log</code>。<a href="https://github.com/jinzhongjia/zig-analyzer.el">パッケージのリポジトリ →</a>
     ,

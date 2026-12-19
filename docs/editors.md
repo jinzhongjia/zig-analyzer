@@ -11,7 +11,7 @@ arguments. It handles `.zig` and `.zon` files, and needs Zig 0.17.0 or 0.17.1 in
 | Neovim 0.12+ | [Plugin](https://github.com/jinzhongjia/zig-analyzer.nvim), or `vim.lsp.config` below |
 | Vim | [Plugin](https://github.com/jinzhongjia/zig-analyzer.vim) for yegappan/lsp or vim-lsp |
 | Helix | [`languages.toml`](#helix) |
-| Emacs | [Package](https://github.com/jinzhongjia/zig-analyzer.el) (eglot) |
+| Emacs | [Package](https://github.com/jinzhongjia/zig-analyzer.el) (Eglot, lsp-mode) |
 | Sublime Text | [LSP package](#sublime-text) |
 | Kate | [built-in LSP client](#kate) |
 | JetBrains IDEs | [LSP4IJ](#jetbrains-ides-lsp4ij) |
@@ -189,12 +189,13 @@ repositories without a `build.zig`. Inlay hints are off by default; enable them 
 display-inlay-hints = true
 ```
 
-## Emacs (eglot)
+## Emacs (Eglot and lsp-mode)
 
 The package in [`editors/emacs`](../editors/emacs/README.md) registers the server with
-[Eglot](https://www.gnu.org/software/emacs/manual/html_node/eglot/), starts it in `zig-mode` and
-`zig-ts-mode` buffers, finds the `build.zig`/`.git` project root (also from a file in `src`), and
-adds commands for the server's own requests:
+[Eglot](https://www.gnu.org/software/emacs/manual/html_node/eglot/) (the default) or
+[lsp-mode](https://emacs-lsp.github.io/lsp-mode/), starts it in `zig-mode` and `zig-ts-mode`
+buffers, finds the `build.zig`/`.git` project root (also from a file in `src`), and adds commands
+for the server's own requests:
 
 ```elisp
 (package-vc-install
@@ -205,8 +206,21 @@ adds commands for the server's own requests:
 (zig-analyzer-mode 1)
 ```
 
-The repository is a read-only mirror; the package is developed in `editors/emacs`. For a local
-checkout, add `editors/emacs` to `load-path` instead of `package-vc-install`.
+To use lsp-mode, install the `lsp-mode` package and set `zig-analyzer-client` to `lsp-mode` before
+enabling the mode:
+
+```elisp
+(require 'zig-analyzer)
+(setq zig-analyzer-client 'lsp-mode
+      lsp-auto-guess-root t)  ; find the project root without an import prompt
+(zig-analyzer-mode 1)
+```
+
+The lsp-mode client has higher priority than the built-in ZLS client, so ZLS is not started;
+`zig-analyzer-settings` is returned from `workspace/configuration`. If `lsp-enabled-clients` is
+non-nil, include `zig-analyzer` in it. The repository is a read-only mirror; the package is
+developed in `editors/emacs`. For a local checkout, add `editors/emacs` to `load-path` instead of
+`package-vc-install`.
 
 Install [`zig-mode`](https://melpa.org/#/zig-mode) (covers `.zig` and `.zon`) or
 [`zig-ts-mode`](https://melpa.org/#/zig-ts-mode) (Emacs 30.1+ with a tree-sitter Zig grammar)

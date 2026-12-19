@@ -80,7 +80,7 @@
     .@"home.editors.zed" = "Erweiterung, zusammen mit der Zig-Erweiterung verwendet.",
     .@"home.editors.nvim" = "Plugin <code>zig-analyzer.nvim</code> oder nur der eingebaute Client.",
     .@"home.editors.vim" = "Plugin <code>zig-analyzer.vim</code>, für yegappan/lsp oder vim-lsp.",
-    .@"home.editors.emacs" = "Paket <code>zig-analyzer.el</code>, für das eingebaute Eglot.",
+    .@"home.editors.emacs" = "Paket <code>zig-analyzer.el</code>, für Eglot und lsp-mode.",
     .@"home.editors.other.title" = "Andere Editoren",
     .@"home.editors.other.text" = "Helix, Sublime Text, Kate, JetBrains-IDEs, coc.nvim und jeder LSP-Client.",
 
@@ -149,10 +149,10 @@
     ,
 
     .@"config.emacs.p1" =
-    \\Emacs 29.1+ mit <a href="https://melpa.org/#/zig-mode"><code>zig-mode</code></a> oder <a href="https://melpa.org/#/zig-ts-mode"><code>zig-ts-mode</code></a>. Das Paket registriert den Server beim eingebauten Eglot und startet ihn in Zig-Buffern:
+    \\Emacs 29.1+ mit <a href="https://melpa.org/#/zig-mode"><code>zig-mode</code></a> oder <a href="https://melpa.org/#/zig-ts-mode"><code>zig-ts-mode</code></a>. Das Paket registriert den Server beim eingebauten Eglot oder bei <a href="https://emacs-lsp.github.io/lsp-mode/">lsp-mode</a> und startet ihn in Zig-Buffern:
     ,
     .@"config.emacs.p2" = "<strong>M-x zig-analyzer-install-server</strong> installiert eine Version (es benötigt <code>minisign</code>, <code>curl</code> und <code>tar</code>). Das Paket verwendet <code>zig-analyzer-executable</code>, wenn gesetzt, sonst die installierte Version, sonst <code>zig-analyzer</code> im <code>PATH</code>.",
-    .@"config.emacs.p3" = "<code>zig-analyzer-settings</code> ist eine plist: Arrays sind Vektoren, und false ist <code>:json-false</code>. Setze sie vor <code>zig-analyzer-mode</code>, oder führe nach einer Änderung <code>M-x zig-analyzer-restart</code> aus.",
+    .@"config.emacs.p3" = "<code>zig-analyzer-settings</code> ist eine plist: Arrays sind Vektoren, und false ist <code>:json-false</code>. Setze sie vor <code>zig-analyzer-mode</code>, oder führe nach einer Änderung <code>M-x zig-analyzer-setup</code> und dann <code>M-x zig-analyzer-restart</code> aus.",
     .@"config.emacs.p4" =
     \\<code>M-x zig-analyzer-status</code>, <code>zig-analyzer-file-status</code>, <code>zig-analyzer-syntax-tree</code>, <code>zig-analyzer-module-graph</code>, <code>zig-analyzer-reload-workspace</code>, <code>zig-analyzer-restart</code> und <code>zig-analyzer-show-log</code>. <a href="https://github.com/jinzhongjia/zig-analyzer.el">Paket-Repository →</a>
     ,
