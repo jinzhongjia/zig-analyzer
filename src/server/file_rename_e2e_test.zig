@@ -497,3 +497,44 @@ test "willRenameFiles is advertised only to clients that send it" {
         try stop(&h);
     }
 }
+
+test "willRenameFiles: mixed relative and generated named module in a shared file reports a conflict" {
+    const files = [_]fixture.File{
+        .{ .path = "build.zig", .text =
+        \\const std = @import("std");
+        \\pub fn build(b: *std.Build) void {
+        \\    const wf = b.addWriteFiles();
+        \\    const gen = wf.add("gen.zig", "pub const from_gen = 1;\n");
+        \\    const mod_rel = b.createModule(.{ .root_source_file = b.path("src/shared.zig"), .target = b.graph.host });
+        \\    const mod_gen = b.createModule(.{ .root_source_file = b.path("src/shared.zig"), .target = b.graph.host });
+        \\    mod_gen.addAnonymousImport("pending.zig", .{ .root_source_file = gen });
+        \\    b.installArtifact(b.addExecutable(.{ .name = "rel", .root_module = mod_rel }));
+        \\    const gen_step = b.step("gen", "build generated variant");
+        \\    gen_step.dependOn(&b.addExecutable(.{ .name = "gen", .root_module = mod_gen }).step);
+        \\}
+        \\
+        },
+        .{ .path = "src/shared.zig", .text =
+        \\const emb = @embedFile("pending.zig");
+        \\const other = @import("other.zig");
+        \\pub fn main() void { _ = .{ emb, other }; }
+        \\
+        },
+        .{ .path = "src/pending.zig", .text = "pub const from_rel = 2;\n" },
+        .{ .path = "src/other.zig", .text = "pub const x = 3;\n" },
+    };
+    var project = try fixture.Project.create(&files);
+    defer project.deinit();
+    var h: Harness = undefined;
+    try h.start();
+    defer h.finish();
+    try start(&h, &project);
+    // Renaming `src/pending.zig` would require updating `"pending.zig"` in `mod_rel` while
+    // `mod_gen` treats `"pending.zig"` as a generated named module -> explicit failure with location
+    const message = try moved(&h, &project, &files, &.{.{ "src/pending.zig", "src/renamed.zig" }});
+    try testing.expect(std.mem.startsWith(u8, message, "cannot update the paths to the renamed files: `pending.zig` names a module in one compilation and a relative file in another"));
+    try testing.expect(std.mem.endsWith(u8, message, "shared.zig:1:24)"));
+    // Unaffected file rename in the same shared file still succeeds
+    try testing.expectEqualStrings("src/shared.zig:1:22 \"other.zig\" -> \"renamed_other.zig\"", try moved(&h, &project, &files, &.{.{ "src/other.zig", "src/renamed_other.zig" }}));
+    try stop(&h);
+}

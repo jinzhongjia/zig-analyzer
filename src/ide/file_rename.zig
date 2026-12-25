@@ -37,6 +37,10 @@ pub const Edits = struct {
     /// path only when the file's module imports no module under that name, which is not known
     /// while the file's project is not loaded
     imports: []const FileId,
+    /// Set when a renamed or moved file requires changing a literal that resolves as a named
+    /// module in one of the file's modules and as a relative file in another (no single string
+    /// can preserve both targets)
+    conflict: ?rename.Problem = null,
 };
 
 /// The edits in `files` (files that may be edited) for `moves`. They apply to the files before
@@ -70,6 +74,7 @@ pub fn edits(r: *Resolver, files: []const FileId, moves: *const Moves) resolve.E
         };
         const root = (try r.ctx.get(syntax.ParseFile, file)).rootNode();
         if (is_manifest) try scan.walkManifest(root) else try scan.walk(root);
+        if (scan.conflict) |conflict| return .{ .files = &.{}, .imports = &.{}, .conflict = conflict };
         if (scan.out.items.len != 0) try out.append(r.arena, .{ .file = file, .edits = scan.out.items });
         if (scan.edits_import) try imports.append(r.arena, file);
     }
@@ -134,15 +139,21 @@ const Scan = struct {
     out: std.ArrayList(rename.Edit) = .empty,
     /// An `@import` or `@embedFile` string is edited (see `Edits.imports`)
     edits_import: bool = false,
+    conflict: ?rename.Problem = null,
 
     fn walk(s: *Scan, node: SyntaxNode) resolve.Error!void {
+        if (s.conflict != null) return;
         if (ast.cast(ast.BuiltinCall, node)) |call| {
             try s.builtinCall(call);
+            if (s.conflict != null) return;
         } else if (s.build_roots.len != 0) {
             if (ast.cast(ast.CallExpr, node)) |call| try s.buildCall(call);
         }
         var it = node.children();
-        while (it.nextNode()) |c| try s.walk(c);
+        while (it.nextNode()) |c| {
+            try s.walk(c);
+            if (s.conflict != null) return;
+        }
     }
 
     /// Edits the elements of `.paths` that name a moved file. An element that names a directory
@@ -166,24 +177,75 @@ const Scan = struct {
         var args = call.args();
         const lit = try literal(s.r.arena, args.next() orelse return) orelse return;
         if (is_import and !isSource(lit.value)) return;
-        // A module the file's module imports under this name comes before a file
-        if (try s.r.ctx.get(ModuleGraph.Input, {})) |graph| if (graph.importTarget(s.file, lit.value) != null) return;
+        const graph = try s.r.ctx.get(ModuleGraph.Input, {});
+        const match: ModuleMatch = if (graph) |g| moduleMatch(g, s.file, lit.value) else .none;
+        // Exclusively a named module in every module the file belongs to: leave alone
+        if (match == .all) return;
         const t = try s.target(s.dir, lit.value) orelse return;
         // The compiler accepts only these extensions in a path to import
         if (is_import and !isSource(t.new)) return;
         // A string that names no file may name a module of a project that is not loaded
         if (!t.moved and !s.exists(t.old)) return;
         var edit = try s.replacement(lit, s.new_dir, t) orelse return;
-        // The new path must not be the name of such a module either: `./` makes it a path only
-        if (try s.r.ctx.get(ModuleGraph.Input, {})) |graph| {
+        if (match == .some) {
+            // At least one module resolves this literal as a named module and at least one as the
+            // relative file being moved: no single string literal can preserve both targets
+            s.conflict = .{
+                .file = s.file,
+                .offset = lit.start,
+                .message = try std.fmt.allocPrint(
+                    s.r.arena,
+                    "`{s}` names a module in one compilation and a relative file in another, so no single path preserves both",
+                    .{lit.value},
+                ),
+            };
+            return;
+        }
+        // The new path must not be the name of a module in any module the file belongs to either
+        if (graph) |g| {
             const path = std.zig.string_literal.parseAlloc(s.r.arena, edit.text) catch |err| switch (err) {
                 error.OutOfMemory => return error.OutOfMemory,
                 error.InvalidLiteral => unreachable,
             };
-            if (graph.importTarget(s.file, path) != null) edit.text = try std.fmt.allocPrint(s.r.arena, "\"./{s}", .{edit.text[1..]});
+            // The compiler matches a name against the module's imports by exact string, so a module
+            // literally named `./x.zig` shadows the path too: add another `./` until it is a path
+            if (moduleMatch(g, s.file, path) != .none) {
+                var prefix: []const u8 = "./";
+                var candidate = try std.fmt.allocPrint(s.r.arena, "./{s}", .{path});
+                while (moduleMatch(g, s.file, candidate) != .none) {
+                    prefix = try std.fmt.allocPrint(s.r.arena, "./{s}", .{prefix});
+                    candidate = try std.fmt.allocPrint(s.r.arena, "./{s}", .{candidate});
+                }
+                edit.text = try std.fmt.allocPrint(s.r.arena, "\"{s}{s}", .{ prefix, edit.text[1..] });
+            }
         }
         try s.out.append(s.r.arena, edit);
         s.edits_import = true;
+    }
+
+    const ModuleMatch = enum { none, some, all };
+
+    /// How `name` is classified across the modules `file` belongs to: `.all` when every module
+    /// resolves it as a named module (including an entry whose root file is unknown, such as a
+    /// generated file, or a context name `std` / `builtin` / `root` whose target resolves),
+    /// `.some` when some modules resolve it as a named module and others treat it as a relative
+    /// path, and `.none` when no module defines it as a named module.
+    fn moduleMatch(graph: *const ModuleGraph, file: FileId, name: []const u8) ModuleMatch {
+        if (ModuleGraph.isContextName(name)) {
+            return if (graph.importTarget(file, name) != null) .all else .none;
+        }
+        const e = graph.entry(file) orelse return .none;
+        var has_named = false;
+        var has_relative = false;
+        for ([_][]const u32{ &.{e.module}, e.others }) |modules| for (modules) |m| {
+            if (graph.moduleImport(m, name) != null) {
+                has_named = true;
+            } else {
+                has_relative = true;
+            }
+        };
+        if (has_named and has_relative) return .some;
+        return if (has_named) .all else .none;
     }
 
     fn buildCall(s: *Scan, call: ast.CallExpr) resolve.Error!void {
@@ -342,4 +404,219 @@ test newPath {
     // `/link/d` is a symbolic link to `/real/real_d`, whose name ends with the name of the link
     try std.testing.expectEqualStrings(native("/link/e/b.zig"), try newPath(a, native("/real/real_d/a.zig"), native("/link/d/a.zig"), native("/link/e/b.zig")));
     try std.testing.expectEqualStrings(native("/other/b.zig"), try newPath(a, native("/real/x/a.zig"), native("/link/x/a.zig"), native("/other/b.zig")));
+}
+
+test "named module guards protect known and unresolved roots for @import and @embedFile" {
+    // Prevents an unresolved named module root (such as a generated `WriteFiles` module) from
+    // falling back to a sibling file on rename for either `@import` or `@embedFile`
+    const testing = std.testing;
+    const World = @import("../names/resolve_test.zig").World;
+    const native = @import("../util/test_path.zig").native;
+    var w: World = undefined;
+    try w.init();
+    defer w.deinit();
+    const src =
+        \\const imp_named = @import("named.zig");
+        \\const emb_named = @embedFile("named.zig");
+        \\const imp_pending = @import("pending.zig");
+        \\const emb_pending = @embedFile("pending.zig");
+        \\const imp_other = @import("other.zig");
+        \\const emb_other = @embedFile("other.zig");
+        \\
+    ;
+    const main = (try w.add("/p/src/main.zig", src)).file;
+    const named_sibling = (try w.add("/p/src/named.zig", "")).file;
+    const pending_sibling = (try w.add("/p/src/pending.zig", "")).file;
+    const other_sibling = (try w.add("/p/src/other.zig", "")).file;
+    const mod_named = (try w.add("/p/other/named.zig", "")).file;
+    try w.setGraph(
+        null,
+        &.{
+            .{ .root = main, .imports = &.{
+                .{ .name = "named.zig", .module = 1 },
+                .{ .name = "pending.zig", .module = 2 },
+            } },
+            .{ .root = mod_named, .imports = &.{} },
+            .{ .root = null, .imports = &.{} },
+        },
+        &.{.{ .file = main, .module = 0, .compile = 0 }},
+    );
+    var ctx = w.db.beginRead(w.arena.allocator());
+    defer ctx.end();
+    var r: Resolver = .{ .ctx = &ctx, .arena = w.arena.allocator() };
+    const a = w.arena.allocator();
+
+    // Known named module: neither `@import` nor `@embedFile` is rewritten for a sibling rename
+    {
+        var moves: Moves = .empty;
+        try moves.put(a, named_sibling, native("/p/src/renamed.zig"));
+        const res = try edits(&r, &.{main}, &moves);
+        try testing.expectEqual(0, res.files.len);
+    }
+    // Unresolved named module root: neither `@import` nor `@embedFile` is rewritten for a sibling
+    {
+        var moves: Moves = .empty;
+        try moves.put(a, pending_sibling, native("/p/src/renamed.zig"));
+        const res = try edits(&r, &.{main}, &moves);
+        try testing.expectEqual(0, res.files.len);
+    }
+    // Renaming onto a known module name prefixes `./` for both `@import` and `@embedFile`
+    {
+        var moves: Moves = .empty;
+        try moves.put(a, other_sibling, native("/p/src/named.zig"));
+        const res = try edits(&r, &.{main}, &moves);
+        try testing.expectEqual(1, res.files.len);
+        try testing.expectEqual(2, res.files[0].edits.len);
+        try testing.expectEqualStrings("\"./named.zig\"", res.files[0].edits[0].text);
+        try testing.expectEqualStrings("\"./named.zig\"", res.files[0].edits[1].text);
+    }
+    // Renaming onto an unresolved module name also prefixes `./` for both `@import` and `@embedFile`
+    {
+        var moves: Moves = .empty;
+        try moves.put(a, other_sibling, native("/p/src/pending.zig"));
+        const res = try edits(&r, &.{main}, &moves);
+        try testing.expectEqual(1, res.files.len);
+        try testing.expectEqual(2, res.files[0].edits.len);
+        try testing.expectEqualStrings("\"./pending.zig\"", res.files[0].edits[0].text);
+        try testing.expectEqualStrings("\"./pending.zig\"", res.files[0].edits[1].text);
+    }
+}
+
+test "rename onto a module name that also exists as ./name adds another ./" {
+    const testing = std.testing;
+    const World = @import("../names/resolve_test.zig").World;
+    const native = @import("../util/test_path.zig").native;
+    var w: World = undefined;
+    try w.init();
+    defer w.deinit();
+    const main = (try w.add("/p/src/main.zig", "const o = @import(\"other.zig\");\nconst e = @embedFile(\"other.zig\");\n")).file;
+    const other = (try w.add("/p/src/other.zig", "")).file;
+    const mod = (try w.add("/p/mod/m.zig", "")).file;
+    try w.setGraph(
+        null,
+        &.{
+            .{ .root = main, .imports = &.{
+                .{ .name = "named.zig", .module = 1 },
+                .{ .name = "./named.zig", .module = 2 },
+            } },
+            .{ .root = mod, .imports = &.{} },
+            .{ .root = null, .imports = &.{} },
+        },
+        &.{.{ .file = main, .module = 0, .compile = 0 }},
+    );
+    var ctx = w.db.beginRead(w.arena.allocator());
+    defer ctx.end();
+    var r: Resolver = .{ .ctx = &ctx, .arena = w.arena.allocator() };
+    const a = w.arena.allocator();
+    var moves: Moves = .empty;
+    try moves.put(a, other, native("/p/src/named.zig"));
+    const res = try edits(&r, &.{main}, &moves);
+    try testing.expectEqual(1, res.files.len);
+    try testing.expectEqual(2, res.files[0].edits.len);
+    try testing.expectEqualStrings("\"././named.zig\"", res.files[0].edits[0].text);
+    try testing.expectEqualStrings("\"././named.zig\"", res.files[0].edits[1].text);
+}
+
+test "shared file with mixed relative and named contexts reports a conflict only when the relative path would change" {
+    // Prevents silently skipping a mixed-context `@embedFile` or `@import` when renaming the
+    // relative sibling would break the relative module, while allowing homogeneous and unaffected
+    // renames
+    const testing = std.testing;
+    const World = @import("../names/resolve_test.zig").World;
+    const native = @import("../util/test_path.zig").native;
+    var w: World = undefined;
+    try w.init();
+    defer w.deinit();
+    const shared_src = "const e = @embedFile(\"pending.zig\");\nconst o = @import(\"other.zig\");\n";
+    const shared = (try w.add("/p/src/shared.zig", shared_src)).file;
+    const pending_sibling = (try w.add("/p/src/pending.zig", "")).file;
+    const other_sibling = (try w.add("/p/src/other.zig", "")).file;
+
+    // Mixed contexts: module 0 resolves `"pending.zig"` relatively; module 1 defines `"pending.zig"`
+    // with an unknown root
+    try w.setGraph(
+        null,
+        &.{
+            .{ .root = shared, .imports = &.{} },
+            .{ .root = shared, .imports = &.{.{ .name = "pending.zig", .module = 2 }} },
+            .{ .root = null, .imports = &.{} },
+        },
+        &.{.{ .file = shared, .module = 0, .others = &.{1}, .compile = 0 }},
+    );
+    {
+        var ctx = w.db.beginRead(w.arena.allocator());
+        defer ctx.end();
+        var r: Resolver = .{ .ctx = &ctx, .arena = w.arena.allocator() };
+        const a = w.arena.allocator();
+
+        // Renaming the sibling requires changing `"pending.zig"` in module 0 but cannot without
+        // breaking module 1 -> explicit conflict pointing at the literal
+        var moves: Moves = .empty;
+        try moves.put(a, pending_sibling, native("/p/src/renamed.zig"));
+        const res = try edits(&r, &.{shared}, &moves);
+        try testing.expectEqual(0, res.files.len);
+        const conflict = res.conflict orelse return error.ExpectedConflict;
+        try testing.expectEqual(shared, conflict.file);
+        try testing.expectEqual(@as(u32, @intCast(std.mem.indexOf(u8, shared_src, "\"pending.zig\"").?)), conflict.offset);
+
+        // Renaming an unrelated file does not trigger a conflict
+        var unrelated: Moves = .empty;
+        try unrelated.put(a, other_sibling, native("/p/src/renamed_other.zig"));
+        const ok = try edits(&r, &.{shared}, &unrelated);
+        try testing.expectEqual(@as(?rename.Problem, null), ok.conflict);
+        try testing.expectEqual(1, ok.files.len);
+        try testing.expectEqualStrings("\"renamed_other.zig\"", ok.files[0].edits[0].text);
+
+        // Moving `shared.zig` and `pending.zig` together keeps `"pending.zig"` valid -> no conflict
+        var together: Moves = .empty;
+        try together.put(a, shared, native("/p/new/shared.zig"));
+        try together.put(a, pending_sibling, native("/p/new/pending.zig"));
+        try together.put(a, other_sibling, native("/p/new/other.zig"));
+        const moved_together = try edits(&r, &.{shared}, &together);
+        try testing.expectEqual(@as(?rename.Problem, null), moved_together.conflict);
+        try testing.expectEqual(0, moved_together.files.len);
+    }
+
+    // Homogeneous all-named control: both modules define `"pending.zig"` (unknown root) -> skip
+    // cleanly with no conflict
+    try w.setGraph(
+        null,
+        &.{
+            .{ .root = shared, .imports = &.{.{ .name = "pending.zig", .module = 2 }} },
+            .{ .root = shared, .imports = &.{.{ .name = "pending.zig", .module = 2 }} },
+            .{ .root = null, .imports = &.{} },
+        },
+        &.{.{ .file = shared, .module = 0, .others = &.{1}, .compile = 0 }},
+    );
+    {
+        var ctx = w.db.beginRead(w.arena.allocator());
+        defer ctx.end();
+        var r: Resolver = .{ .ctx = &ctx, .arena = w.arena.allocator() };
+        var moves: Moves = .empty;
+        try moves.put(w.arena.allocator(), pending_sibling, native("/p/src/renamed.zig"));
+        const res = try edits(&r, &.{shared}, &moves);
+        try testing.expectEqual(@as(?rename.Problem, null), res.conflict);
+        try testing.expectEqual(0, res.files.len);
+    }
+
+    // Homogeneous all-relative control: neither module defines `"pending.zig"` -> rewrite cleanly
+    try w.setGraph(
+        null,
+        &.{
+            .{ .root = shared, .imports = &.{} },
+            .{ .root = shared, .imports = &.{} },
+        },
+        &.{.{ .file = shared, .module = 0, .others = &.{1}, .compile = 0 }},
+    );
+    {
+        var ctx = w.db.beginRead(w.arena.allocator());
+        defer ctx.end();
+        var r: Resolver = .{ .ctx = &ctx, .arena = w.arena.allocator() };
+        var moves: Moves = .empty;
+        try moves.put(w.arena.allocator(), pending_sibling, native("/p/src/renamed.zig"));
+        const res = try edits(&r, &.{shared}, &moves);
+        try testing.expectEqual(@as(?rename.Problem, null), res.conflict);
+        try testing.expectEqual(1, res.files.len);
+        try testing.expectEqualStrings("\"renamed.zig\"", res.files[0].edits[0].text);
+    }
 }
