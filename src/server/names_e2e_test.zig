@@ -876,3 +876,76 @@ test "shared file with a relative import in one module and a named module import
     _ = try h.request("shutdown", {});
     try h.notify("exit", {});
 }
+
+test "nested member goto resolves secondary relative file when primary module import root is unresolved" {
+    // Prevents `cfg.sub.value` goto and references from failing when the primary module defines
+    // `"cfg.zig"` with an unknown generated root while a secondary module resolves sibling
+    // `src/cfg.zig`, while keeping inference unresolved for the primary module
+    const build_zig =
+        \\const std = @import("std");
+        \\pub fn build(b: *std.Build) void {
+        \\    const target = b.standardTargetOptions(.{});
+        \\    const optimize = b.standardOptimizeOption(.{});
+        \\    const mod_gen = b.createModule(.{
+        \\        .root_source_file = b.path("src/shared.zig"),
+        \\        .target = target,
+        \\        .optimize = optimize,
+        \\    });
+        \\    mod_gen.addImport("cfg.zig", b.createModule(.{}));
+        \\    b.installArtifact(b.addExecutable(.{ .name = "gen", .root_module = mod_gen }));
+        \\    const mod_rel = b.createModule(.{
+        \\        .root_source_file = b.path("src/shared.zig"),
+        \\        .target = target,
+        \\        .optimize = optimize,
+        \\    });
+        \\    const rel_step = b.step("rel", "build relative variant");
+        \\    rel_step.dependOn(&b.addExecutable(.{ .name = "rel", .root_module = mod_rel }).step);
+        \\}
+        \\
+    ;
+    const src_cfg =
+        \\pub const sub = struct {
+        \\    pub const value: u32 = 1;
+        \\};
+        \\
+    ;
+    const shared_src =
+        \\const cfg = @import("cfg.zig");
+        \\pub fn main() void {
+        \\    const s = cfg.sub;
+        \\    const v = cfg.sub.value;
+        \\    const w = s.value;
+        \\    _ = .{ v, w };
+        \\}
+        \\
+    ;
+    var project = try fixture.Project.create(&.{
+        .{ .path = "build.zig", .text = build_zig },
+        .{ .path = "src/cfg.zig", .text = src_cfg },
+        .{ .path = "src/shared.zig", .text = shared_src },
+    });
+    defer project.deinit();
+    var h: Harness = undefined;
+    try h.start();
+    defer h.finish();
+    const root_uri = try za.base.uri.fromPath(h.arena.allocator(), project.root);
+    _ = try h.request("initialize", .{ .rootUri = root_uri, .capabilities = Empty{} });
+    try h.notify("initialized", Empty{});
+    const shared_uri = try za.base.uri.fromPath(h.arena.allocator(), try project.path(h.arena.allocator(), "src/shared.zig"));
+    const cfg_uri = try za.base.uri.fromPath(h.arena.allocator(), try project.path(h.arena.allocator(), "src/cfg.zig"));
+    try h.notify("textDocument/didOpen", .{ .textDocument = .{ .uri = shared_uri, .languageId = "zig", .version = 1, .text = shared_src } });
+    _ = try h.request("zig-analyzer/waitIdle", {});
+
+    // Goto reaches both `cfg.sub` and nested `cfg.sub.value` (and through local alias `s.value`)
+    try testing.expectEqualStrings("cfg.zig:0", try gotoAt(&h, shared_uri, shared_src, "sub;"));
+    try testing.expectEqualStrings("cfg.zig:1", try gotoAt(&h, shared_uri, shared_src, "value;\n    const w"));
+    try testing.expectEqualStrings("cfg.zig:1", try gotoAt(&h, shared_uri, shared_src, "value;\n    _ ="));
+    // Inference still treats the primary rootless import as unresolved
+    try testing.expectEqualStrings("```zig\nconst v: unknown\n```", try hoverText(&h, shared_uri, shared_src, "v ="));
+    // References on `src/cfg.zig`'s `value` find both nested uses in `src/shared.zig`
+    const refs = try h.request("textDocument/references", .{ .textDocument = .{ .uri = cfg_uri }, .position = position(src_cfg, "value"), .context = .{ .includeDeclaration = true } });
+    try testing.expectEqual(3, refs.object.get("result").?.array.items.len);
+
+    _ = try h.request("shutdown", {});
+    try h.notify("exit", {});
+}

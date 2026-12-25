@@ -1415,6 +1415,59 @@ test "a module import ending in .zig whose root is unknown does not fall back to
     }
 }
 
+test "unresolvedImportMembers traverses nested member paths and local aliases for secondary targets" {
+    // Prevents nested `cfg.sub.value` and `s.value` goto from failing when the primary module's
+    // named import has an unknown root and a secondary module resolves a sibling file
+    var w: World = undefined;
+    try w.init();
+    defer w.deinit();
+    const src =
+        \\const cfg = @import("cfg.zig");
+        \\pub fn main() void {
+        \\    const s = cfg.sub;
+        \\    _ = cfg.sub.value;
+        \\    _ = cfg.sub.hidden;
+        \\    _ = cfg.reexport.deep;
+        \\    _ = s.value;
+        \\}
+    ;
+    const main = (try w.add("/p/src/main.zig", src)).file;
+    _ = try w.add("/p/src/cfg.zig",
+        \\pub const sub = struct {
+        \\    pub const value = 1;
+        \\    const hidden = 2;
+        \\};
+        \\pub const reexport = @import("sub.zig");
+        \\
+    );
+    _ = try w.add("/p/src/sub.zig", "pub const deep = 3;\n");
+    try w.setGraph(
+        null,
+        &.{
+            .{ .root = main, .imports = &.{.{ .name = "cfg.zig", .module = 1 }} },
+            .{ .root = null, .imports = &.{} },
+            .{ .root = main, .imports = &.{} },
+        },
+        &.{.{ .file = main, .module = 0, .others = &.{2}, .compile = 0 }},
+    );
+    const at = struct {
+        fn of(t: []const u8, needle: []const u8) u32 {
+            return @intCast(std.mem.indexOf(u8, t, needle).?);
+        }
+    }.of;
+    {
+        var ctx = w.db.beginRead(w.arena.allocator());
+        defer ctx.end();
+        var r: resolve.Resolver = .{ .ctx = &ctx, .arena = w.arena.allocator() };
+        // Primary module's rootless import stays null for inference
+        try testing.expectEqual(@as(?FileId, null), try r.resolveImport(main, "cfg.zig"));
+    }
+    try testing.expectEqualStrings("cfg.zig:value", try w.goto(main, at(src, "value;\n    _ = cfg.sub.hidden")));
+    try testing.expectEqualStrings("null", try w.goto(main, at(src, "hidden;")));
+    try testing.expectEqualStrings("sub.zig:deep", try w.goto(main, at(src, "deep;")));
+    try testing.expectEqualStrings("cfg.zig:value", try w.goto(main, at(src, "value;\n}")));
+}
+
 test "relative path imports do not depend on FileImports" {
     // Prevents `.zig`/`.zon` imports from computing `FileImports` (which reads
     // `FileIndex.ImportStrings`) for files that only resolve path imports

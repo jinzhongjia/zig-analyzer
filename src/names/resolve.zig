@@ -596,33 +596,62 @@ pub const Resolver = struct {
     }
 
     /// The members `name` of `lhs` (an expression in `b`, the body of member `item` in `file`)
-    /// when `lhs` names an `@import` (directly or through constants) that name resolution leaves
-    /// unresolved but `resolveImportTargets` resolves (`@import("root")` in a file outside the
-    /// module graph): the member in each target. Like `resolveImportTargets`, meant for requests
-    /// such as goto, and must not be used in inference.
+    /// when `lhs` names an `@import` or a nested member path on one (directly or through
+    /// constants) that name resolution leaves unresolved but `resolveImportTargets` resolves
+    /// (`@import("root")` in a file outside the module graph, or a primary rootless named import
+    /// with a secondary target): the member in each target, without duplicates. Like
+    /// `resolveImportTargets`, meant for requests such as goto and references, and must not be
+    /// used in inference.
     pub fn unresolvedImportMembers(r: *Resolver, file: FileId, item: u32, b: *const Body, lhs: Body.ExprId, name: []const u8) Error![]const Def {
+        const Step = struct { name: []const u8, from: FileId };
+        var steps: std.ArrayList(Step) = .empty;
+        try steps.append(r.arena, .{ .name = name, .from = file });
         var cur_file = file;
         var cur_item = item;
         var cur_body = b;
         var cur = lhs;
         for (0..max_depth) |_| switch (cur_body.expr(cur)) {
+            .field_access => |fa| {
+                try steps.append(r.arena, .{ .name = fa.field orelse return &.{}, .from = cur_file });
+                cur = fa.lhs;
+            },
             .name_ref => |n| {
                 if (cur_body.nameRefIsBuiltin(cur)) return &.{};
-                const it = switch (try r.resolveName(cur_file, cur_item, cur_body, cur_body.expr_scopes[@backingInt(cur)], n) orelse return &.{}) {
-                    .item => |it| it,
-                    else => return &.{},
-                };
-                if ((try r.itemTree(it.file)).items[it.item].kind != .@"const") return &.{};
-                cur_file = it.file;
-                cur_item = it.item;
-                cur_body = try r.body(it.file, it.item);
-                cur = cur_body.value orelse return &.{};
+                switch (try r.resolveName(cur_file, cur_item, cur_body, cur_body.expr_scopes[@backingInt(cur)], n) orelse return &.{}) {
+                    .item => |it| {
+                        if ((try r.itemTree(it.file)).items[it.item].kind != .@"const") return &.{};
+                        cur_file = it.file;
+                        cur_item = it.item;
+                        cur_body = try r.body(it.file, it.item);
+                        cur = cur_body.value orelse return &.{};
+                    },
+                    .local => |l| {
+                        cur_file = l.file;
+                        cur_item = l.item;
+                        cur_body = try r.body(l.file, l.item);
+                        const bind = cur_body.binding(l.binding);
+                        if (bind.kind != .local_const) return &.{};
+                        cur = bind.init orelse return &.{};
+                    },
+                    .file => return &.{},
+                }
             },
             .builtin_call => |call| {
                 if (!std.mem.eql(u8, call.name, "@import") or try r.importTarget(cur_file, cur_body, call.args) != null) return &.{};
+                std.mem.reverse(Step, steps.items);
                 var out: std.ArrayList(Def) = .empty;
-                for (try r.importTargets(cur_file, cur_body, call.args)) |t| {
-                    try out.append(r.arena, try r.memberDef(.{ .file = t, .container = 0 }, file, name) orelse continue);
+                targets: for (try r.importTargets(cur_file, cur_body, call.args)) |t| {
+                    if (r.isZon(t)) continue;
+                    var ns: Namespace = .{ .file = t, .container = 0 };
+                    for (steps.items[0 .. steps.items.len - 1]) |step| {
+                        const def = try r.memberDef(ns, step.from, step.name) orelse continue :targets;
+                        ns = try r.namespaceOf(def) orelse continue :targets;
+                    }
+                    const last = steps.items[steps.items.len - 1];
+                    const def = try r.memberDef(ns, last.from, last.name) orelse continue;
+                    for (out.items) |x| {
+                        if (std.meta.eql(x, def)) break;
+                    } else try out.append(r.arena, def);
                 }
                 return out.items;
             },
