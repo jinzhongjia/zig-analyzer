@@ -156,7 +156,7 @@ The graph comes from the build graph, plus:
 ### Module membership
 
 - A file's modules come from the compile sets of the compile steps, and it can belong to several (an exe and a test sharing a root).
-- Compile sets follow the `@import`s in the syntax tree, not ZIR: a file with a parse error has no ZIR, but what it imports keeps its modules while it is edited. Each module checks its named import table before treating a `.zig` or `.zon` name as a relative path (as in the compiler, e.g. `addAnonymousImport("build.zig.zon", ...)`, while `./` forces a relative path); a named import whose root is unknown does not fall back to a sibling file. A relative `@import` leaving the module's root directory is not followed, as in the compiler.
+- Compile sets follow the `@import`s in the syntax tree, not ZIR: a file with a parse error has no ZIR, but what it imports keeps its modules while it is edited. Each module checks its named import table by exact string before treating a `.zig` or `.zon` name as a relative path (as in the compiler, e.g. `addAnonymousImport("build.zig.zon", ...)`; a spelling with no exact table entry, such as `./foo.zig` when only `foo.zig` is registered, resolves relatively); a named import whose root is unknown does not fall back to a sibling file. A relative `@import` leaving the module's root directory is not followed, as in the compiler.
 - Compile sets are recomputed when the imports of a reached file change, without waiting for a build, so a new `@import` joins the module at once.
 
 ### Several modules, one name
