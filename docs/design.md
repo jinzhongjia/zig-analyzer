@@ -156,12 +156,12 @@ The graph comes from the build graph, plus:
 ### Module membership
 
 - A file's modules come from the compile sets of the compile steps, and it can belong to several (an exe and a test sharing a root).
-- Compile sets follow the `@import`s in the syntax tree, not ZIR: a file with a parse error has no ZIR, but what it imports keeps its modules while it is edited. A relative `@import` leaving the module's root directory is not followed, as in the compiler.
+- Compile sets follow the `@import`s in the syntax tree, not ZIR: a file with a parse error has no ZIR, but what it imports keeps its modules while it is edited. Each module checks its named import table before treating a `.zig` or `.zon` name as a relative path (as in the compiler, e.g. `addAnonymousImport("build.zig.zon", ...)`, while `./` forces a relative path); a named import whose root is unknown does not fall back to a sibling file. A relative `@import` leaving the module's root directory is not followed, as in the compiler.
 - Compile sets are recomputed when the imports of a reached file change, without waiting for a build, so a new `@import` joins the module at once.
 
 ### Several modules, one name
 
-When modules import different targets under the same name, name resolution uses the highest-priority module: diagnostics steps first (native-target ones first), then other compile steps in build graph order (`diagnostics.steps` changes it). Position makes no difference.
+When modules resolve the same `@import` name to different targets (whether different named modules, or a named module in one and a relative `.zig` / `.zon` file in another), name resolution uses the highest-priority module: diagnostics steps first (native-target ones first), then other compile steps in build graph order (`diagnostics.steps` changes it). Position makes no difference.
 
 - Goto on an `@import` returns all targets in that order.
 - A member reached through such an import corresponds to the member at the same name path in each other target: goto lists them all, and the use is a reference of each, recorded as ambiguous since renaming it would break the other modules. `Resolver.moduleAlternatives` maps a definition in a file the import reaches directly; `Resolver.pathAlternatives` evaluates the name path of a use or alias (`cfg.sub.value`, through constants) in each other target, so the member may also be in a file reached past the import.
