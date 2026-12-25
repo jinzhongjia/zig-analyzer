@@ -672,7 +672,8 @@ pub const ZonImports = struct {
     pub fn owners(r: *Resolver, file: FileId) resolve.Error![]const Owner {
         const ctx = r.ctx;
         var importers: std.AutoArrayHashMapUnmanaged(FileId, void) = .empty;
-        if (try ctx.get(database.ModuleGraph.Input, {})) |graph| for (graph.files) |entry| {
+        const graph = try ctx.get(database.ModuleGraph.Input, {});
+        if (graph) |g| for (g.files) |entry| {
             if (entry.module != database.ModuleGraph.std_module) try importers.put(r.arena, entry.file, {});
         };
         for (try ctx.get(database.inputs.WorkspaceFiles, {})) |f| try importers.put(r.arena, f, {});
@@ -683,8 +684,9 @@ pub const ZonImports = struct {
             if (!std.mem.endsWith(u8, ctx.db.env.vfs.path(importer), ".zig")) continue;
             const index = try ctx.get(database.FileIndex.ImportStrings, importer);
             const imports = for (index.imports) |spec| {
-                // A path ending in `.zig` names a Zig file, never a `.zon` file
-                if (std.mem.endsWith(u8, spec, ".zig")) continue;
+                // A relative path ending in `.zig` names a Zig file, never a `.zon` file; a module
+                // named `*.zig` can still have a `.zon` root file
+                if (std.mem.endsWith(u8, spec, ".zig") and (graph == null or !graph.?.hasModuleImport(importer, spec))) continue;
                 if (try r.resolveImport(importer, spec) == file) break true;
             } else false;
             if (!imports) continue;

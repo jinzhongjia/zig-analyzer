@@ -1226,3 +1226,311 @@ test "members of the same file resolve through a self-import" {
     try testing.expectEqualStrings("self.zig:hidden", try w.goto(self_file, at(text, "hidden;")));
     try testing.expectEqualStrings("self.zig:shown", try w.goto(self_file, at(text, "shown;")));
 }
+
+test "module imports whose names end in .zig or .zon take precedence over relative files" {
+    // Prevents `@import("build.zig.zon")` and `@import("foo.zig")` from resolving as relative paths
+    // when the module's import table defines them
+    var w: World = undefined;
+    try w.init();
+    defer w.deinit();
+    const src =
+        \\const manifest = @import("build.zig.zon");
+        \\const foo = @import("foo.zig");
+        \\const rel = @import("./foo.zig");
+        \\const cfg = @import("cfg.zig");
+        \\pub fn main() void {
+        \\    _ = manifest.version;
+        \\    _ = foo.from_module;
+        \\    _ = rel.from_relative;
+        \\    _ = cfg.value;
+        \\}
+    ;
+    const f = try w.fixture("//- /p/src/main.zig module:exe deps:build.zig.zon=manifest,foo.zig=mod_foo,cfg.zig=cfg_a module:test deps:build.zig.zon=manifest,foo.zig=mod_foo,cfg.zig=cfg_b\n" ++ src ++ "\n" ++
+        \\//- /p/build.zig.zon module:manifest
+        \\.{ .version = "1.2.3" }
+        \\//- /p/other/foo.zig module:mod_foo
+        \\pub const from_module = 42;
+        \\//- /p/src/foo.zig in:exe
+        \\pub const from_relative = 99;
+        \\//- /p/cfg_a.zig module:cfg_a
+        \\pub const value = 1;
+        \\//- /p/cfg_b.zig module:cfg_b
+        \\pub const value = 2;
+    );
+    const main = f.file("/p/src/main.zig");
+    const manifest = f.file("/p/build.zig.zon");
+    const mod_foo = f.file("/p/other/foo.zig");
+    const rel_foo = f.file("/p/src/foo.zig");
+    const cfg_a = f.file("/p/cfg_a.zig");
+    const cfg_b = f.file("/p/cfg_b.zig");
+    const at = struct {
+        fn of(t: []const u8, needle: []const u8) u32 {
+            return @intCast(std.mem.indexOf(u8, t, needle).?);
+        }
+    }.of;
+    {
+        var ctx = w.db.beginRead(w.arena.allocator());
+        defer ctx.end();
+        var r: resolve.Resolver = .{ .ctx = &ctx, .arena = w.arena.allocator() };
+        try testing.expectEqual(@as(?FileId, manifest), try r.resolveImport(main, "build.zig.zon"));
+        try testing.expectEqual(@as(?FileId, mod_foo), try r.resolveImport(main, "foo.zig"));
+        try testing.expectEqual(@as(?FileId, rel_foo), try r.resolveImport(main, "./foo.zig"));
+        try testing.expectEqualSlices(FileId, &.{manifest}, try r.resolveImportTargets(main, "build.zig.zon"));
+        try testing.expectEqualSlices(FileId, &.{mod_foo}, try r.resolveImportTargets(main, "foo.zig"));
+        try testing.expectEqualSlices(FileId, &.{rel_foo}, try r.resolveImportTargets(main, "./foo.zig"));
+        try testing.expectEqualSlices(FileId, &.{ cfg_a, cfg_b }, try r.resolveImportTargets(main, "cfg.zig"));
+    }
+    try testing.expectEqualStrings("build.zig.zon:", try w.goto(main, at(src, "\"build.zig.zon\"")));
+    try testing.expectEqualStrings("foo.zig:from_module", try w.goto(main, at(src, "from_module;")));
+    try testing.expectEqualStrings("foo.zig:from_relative", try w.goto(main, at(src, "from_relative;")));
+}
+
+test "shared file with a module import in one module and a relative file in another" {
+    // Prevents `resolveImport` from breaking module priority or `resolveImportTargets` from
+    // dropping the relative file when a shared file uses `@import("foo.zig")` as a relative file
+    // in one module and as a named module in another
+    const src =
+        \\const foo = @import("foo.zig");
+        \\pub fn read() u32 {
+        \\    return foo.value;
+        \\}
+    ;
+    const at = struct {
+        fn of(t: []const u8, needle: []const u8) u32 {
+            return @intCast(std.mem.indexOf(u8, t, needle).?);
+        }
+    }.of;
+
+    // Higher-priority module uses the relative sibling file; lower-priority module defines a
+    // named module `"foo.zig"`
+    {
+        var w: World = undefined;
+        try w.init();
+        defer w.deinit();
+        const f = try w.fixture("//- /p/src/shared.zig module:rel module:named deps:foo.zig=mod_foo\n" ++ src ++ "\n" ++
+            \\//- /p/src/foo.zig in:rel
+            \\pub const value: u32 = 1;
+            \\//- /p/other/foo.zig module:mod_foo
+            \\pub const value: u32 = 2;
+        );
+        const shared = f.file("/p/src/shared.zig");
+        const rel_foo = f.file("/p/src/foo.zig");
+        const mod_foo = f.file("/p/other/foo.zig");
+        var ctx = w.db.beginRead(w.arena.allocator());
+        defer ctx.end();
+        var r: resolve.Resolver = .{ .ctx = &ctx, .arena = w.arena.allocator() };
+        try testing.expectEqual(@as(?FileId, rel_foo), try r.resolveImport(shared, "foo.zig"));
+        try testing.expectEqualSlices(FileId, &.{ rel_foo, mod_foo }, try r.resolveImportTargets(shared, "foo.zig"));
+        const def_targets = try definition.definitionTargets(&r, shared, at(src, "value;"));
+        try testing.expectEqual(2, def_targets.len);
+        try testing.expectEqual(rel_foo, def_targets[0].file);
+        try testing.expectEqual(mod_foo, def_targets[1].file);
+    }
+
+    // Reverse priority: higher-priority module defines `"foo.zig"`, lower-priority module uses
+    // the relative sibling file
+    {
+        var w: World = undefined;
+        try w.init();
+        defer w.deinit();
+        const f = try w.fixture("//- /p/src/shared.zig module:named deps:foo.zig=mod_foo module:rel\n" ++ src ++ "\n" ++
+            \\//- /p/src/foo.zig in:rel
+            \\pub const value: u32 = 1;
+            \\//- /p/other/foo.zig module:mod_foo
+            \\pub const value: u32 = 2;
+        );
+        const shared = f.file("/p/src/shared.zig");
+        const rel_foo = f.file("/p/src/foo.zig");
+        const mod_foo = f.file("/p/other/foo.zig");
+        var ctx = w.db.beginRead(w.arena.allocator());
+        defer ctx.end();
+        var r: resolve.Resolver = .{ .ctx = &ctx, .arena = w.arena.allocator() };
+        try testing.expectEqual(@as(?FileId, mod_foo), try r.resolveImport(shared, "foo.zig"));
+        try testing.expectEqualSlices(FileId, &.{ mod_foo, rel_foo }, try r.resolveImportTargets(shared, "foo.zig"));
+        const def_targets = try definition.definitionTargets(&r, shared, at(src, "value;"));
+        try testing.expectEqual(2, def_targets.len);
+        try testing.expectEqual(mod_foo, def_targets[0].file);
+        try testing.expectEqual(rel_foo, def_targets[1].file);
+    }
+
+    // Deduplication: when the named module points at the same file as the relative path, it is
+    // listed once
+    {
+        var w: World = undefined;
+        try w.init();
+        defer w.deinit();
+        const f = try w.fixture("//- /p/src/shared.zig module:named deps:foo.zig=same module:rel\n" ++ src ++ "\n" ++
+            \\//- /p/src/foo.zig module:same
+            \\pub const value: u32 = 1;
+        );
+        const shared = f.file("/p/src/shared.zig");
+        const rel_foo = f.file("/p/src/foo.zig");
+        var ctx = w.db.beginRead(w.arena.allocator());
+        defer ctx.end();
+        var r: resolve.Resolver = .{ .ctx = &ctx, .arena = w.arena.allocator() };
+        try testing.expectEqual(@as(?FileId, rel_foo), try r.resolveImport(shared, "foo.zig"));
+        try testing.expectEqualSlices(FileId, &.{rel_foo}, try r.resolveImportTargets(shared, "foo.zig"));
+    }
+}
+
+test "a module import ending in .zig whose root is unknown does not fall back to a sibling file" {
+    var w: World = undefined;
+    try w.init();
+    defer w.deinit();
+    const main = (try w.add("/p/src/main.zig", "const gen = @import(\"gen.zig\");\n")).file;
+    const sibling = (try w.add("/p/src/gen.zig", "pub const wrong = 1;\n")).file;
+    try w.setGraph(
+        null,
+        &.{
+            .{ .root = main, .imports = &.{.{ .name = "gen.zig", .module = 1 }} },
+            .{ .root = null, .imports = &.{} },
+        },
+        &.{.{ .file = main, .module = 0, .compile = 0 }},
+    );
+    {
+        var ctx = w.db.beginRead(w.arena.allocator());
+        defer ctx.end();
+        var r: resolve.Resolver = .{ .ctx = &ctx, .arena = w.arena.allocator() };
+        try testing.expectEqual(@as(?FileId, null), try r.resolveImport(main, "gen.zig"));
+        try testing.expectEqualSlices(FileId, &.{}, try r.resolveImportTargets(main, "gen.zig"));
+    }
+    // When a higher-priority module defines `"gen.zig"` with an unknown root and a lower-priority
+    // module resolves `"gen.zig"` relatively, single-target lookup still preserves priority (null)
+    // while multi-target lookup exposes the lower-priority module's relative file
+    try w.setGraph(
+        null,
+        &.{
+            .{ .root = main, .imports = &.{.{ .name = "gen.zig", .module = 1 }} },
+            .{ .root = null, .imports = &.{} },
+            .{ .root = main, .imports = &.{} },
+        },
+        &.{.{ .file = main, .module = 0, .others = &.{2}, .compile = 0 }},
+    );
+    {
+        var ctx = w.db.beginRead(w.arena.allocator());
+        defer ctx.end();
+        var r: resolve.Resolver = .{ .ctx = &ctx, .arena = w.arena.allocator() };
+        try testing.expectEqual(@as(?FileId, null), try r.resolveImport(main, "gen.zig"));
+        try testing.expectEqualSlices(FileId, &.{sibling}, try r.resolveImportTargets(main, "gen.zig"));
+    }
+}
+
+test "relative path imports do not depend on FileImports" {
+    // Prevents `.zig`/`.zon` imports from computing `FileImports` (which reads
+    // `FileIndex.ImportStrings`) for files that only resolve path imports
+    var w: World = undefined;
+    try w.init();
+    defer w.deinit();
+    const f = try w.fixture(
+        \\//- /p/src/main.zig module:exe
+        \\const lib = @import("lib.zig");
+        \\//- /p/src/lib.zig in:exe
+        \\pub const x: u32 = 1;
+    );
+    const main = f.file("/p/src/main.zig");
+    const lib = f.file("/p/src/lib.zig");
+    var ctx = w.db.beginRead(w.arena.allocator());
+    defer ctx.end();
+    var r: resolve.Resolver = .{ .ctx = &ctx, .arena = w.arena.allocator() };
+    try testing.expectEqual(@as(?FileId, lib), try r.resolveImport(main, "lib.zig"));
+    try testing.expectEqual(@as(u64, 0), w.db.executions(ModuleGraph.FileImports));
+}
+
+test "embedTarget does not fall back to a sibling file when a named module has an unknown root" {
+    // Prevents `@embedFile("data.txt")` from reading a sibling file when the module graph
+    // registers `"data.txt"` with an unknown root (such as a generated `WriteFiles` output)
+    var w: World = undefined;
+    try w.init();
+    defer w.deinit();
+    const main = (try w.add("/p/src/main.zig", "const d = @embedFile(\"data.txt\");\n")).file;
+    const sibling = (try w.add("/p/src/data.txt", "sibling")).file;
+    const named = (try w.add("/p/other/named.txt", "named")).file;
+    try w.setGraph(
+        null,
+        &.{
+            .{ .root = main, .imports = &.{
+                .{ .name = "data.txt", .module = 1 },
+                .{ .name = "named.txt", .module = 2 },
+            } },
+            .{ .root = null, .imports = &.{} },
+            .{ .root = named, .imports = &.{} },
+        },
+        &.{.{ .file = main, .module = 0, .compile = 0 }},
+    );
+    var ctx = w.db.beginRead(w.arena.allocator());
+    defer ctx.end();
+    var r: resolve.Resolver = .{ .ctx = &ctx, .arena = w.arena.allocator() };
+    try testing.expectEqual(@as(?FileId, null), try r.embedTarget(main, "data.txt"));
+    try testing.expectEqual(@as(?FileId, sibling), try r.embedTarget(main, "./data.txt"));
+    try testing.expectEqual(@as(?FileId, named), try r.embedTarget(main, "named.txt"));
+}
+
+test "embedTarget follows primary module priority and secondary named fallback on shared files" {
+    // Prevents a secondary module's named or rootless import from overriding an existing primary
+    // relative file, keeps `embedTarget` aligned with `eval.embeddedFile` when the primary
+    // relative file is missing, and preserves rootless priority over later modules
+    var w: World = undefined;
+    try w.init();
+    defer w.deinit();
+    const shared = (try w.add("/p/src/shared.zig", "const d = @embedFile(\"data.txt\");\n")).file;
+    const sibling = (try w.add("/p/src/data.txt", "sibling")).file;
+    const sibling_both = (try w.add("/p/src/both.txt", "sibling_both")).file;
+    const named = (try w.add("/p/other/data.txt", "named")).file;
+    const later = (try w.add("/p/other/later.txt", "later")).file;
+
+    // Primary module A has no named imports; secondary module B defines `"data.txt"` (rootless),
+    // `"both.txt"` (known, sibling exists), `"test_fixture"` (known, no sibling), and `"sec_gen"`
+    // (rootless); later secondary module C defines `"sec_gen"` (known)
+    try w.setGraph(
+        null,
+        &.{
+            .{ .root = shared, .imports = &.{} },
+            .{ .root = shared, .imports = &.{
+                .{ .name = "data.txt", .module = 2 },
+                .{ .name = "both.txt", .module = 3 },
+                .{ .name = "test_fixture", .module = 3 },
+                .{ .name = "sec_gen", .module = 2 },
+            } },
+            .{ .root = null, .imports = &.{} },
+            .{ .root = named, .imports = &.{} },
+            .{ .root = shared, .imports = &.{.{ .name = "sec_gen", .module = 5 }} },
+            .{ .root = later, .imports = &.{} },
+        },
+        &.{.{ .file = shared, .module = 0, .others = &.{ 1, 4 }, .compile = 0 }},
+    );
+    {
+        var ctx = w.db.beginRead(w.arena.allocator());
+        defer ctx.end();
+        var r: resolve.Resolver = .{ .ctx = &ctx, .arena = w.arena.allocator() };
+        // Existing primary siblings win over secondary rootless and known named imports
+        try testing.expectEqual(@as(?FileId, sibling), try r.embedTarget(shared, "data.txt"));
+        try testing.expectEqual(@as(?FileId, sibling_both), try r.embedTarget(shared, "both.txt"));
+        // Missing primary sibling falls back to secondary named import
+        try testing.expectEqual(@as(?FileId, named), try r.embedTarget(shared, "test_fixture"));
+        // Earlier secondary module with unknown root wins over later secondary module
+        try testing.expectEqual(@as(?FileId, null), try r.embedTarget(shared, "sec_gen"));
+    }
+
+    // Reverse priority: primary module defines `"data.txt"` with an unknown root and `"both.txt"`
+    // with a known root; secondary module resolves relatively -> primary module wins
+    try w.setGraph(
+        null,
+        &.{
+            .{ .root = shared, .imports = &.{
+                .{ .name = "data.txt", .module = 2 },
+                .{ .name = "both.txt", .module = 3 },
+            } },
+            .{ .root = shared, .imports = &.{} },
+            .{ .root = null, .imports = &.{} },
+            .{ .root = named, .imports = &.{} },
+        },
+        &.{.{ .file = shared, .module = 0, .others = &.{1}, .compile = 0 }},
+    );
+    {
+        var ctx = w.db.beginRead(w.arena.allocator());
+        defer ctx.end();
+        var r: resolve.Resolver = .{ .ctx = &ctx, .arena = w.arena.allocator() };
+        try testing.expectEqual(@as(?FileId, null), try r.embedTarget(shared, "data.txt"));
+        try testing.expectEqual(@as(?FileId, named), try r.embedTarget(shared, "both.txt"));
+    }
+}

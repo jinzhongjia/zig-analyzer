@@ -14303,6 +14303,48 @@ test "@embedFile of a module name reads the root file of the imported module" {
     try testing.expectEqualStrings("*const [5:0]u8 = \"local\"", try typeAt(&w, f.file, src, "local", 0));
 }
 
+test "@embedFile on a shared file follows primary priority and falls back to secondary named embeds when no sibling exists" {
+    var w: World = undefined;
+    try w.init();
+    defer w.deinit();
+    const other_data = try w.add("/p/other/data.txt", "other");
+    const fixture = try w.add("/p/other/fixture.txt", "fix");
+    const later = try w.add("/p/other/later.txt", "later");
+    _ = try w.add("/p/src/data.txt", "rel");
+    _ = try w.add("/p/src/gen.txt", "sib");
+    const src =
+        \\const rel_wins = @embedFile("data.txt");
+        \\const test_only = @embedFile("test_fixture");
+        \\const rootless = @embedFile("gen.txt");
+        \\const sec_rootless = @embedFile("sec_gen");
+    ;
+    const f = try w.add("/p/src/shared.zig", src);
+    try w.setGraph(null, &.{
+        .{ .root = f.file, .imports = &.{.{ .name = "gen.txt", .module = 4 }} },
+        .{ .root = f.file, .imports = &.{
+            .{ .name = "data.txt", .module = 2 },
+            .{ .name = "test_fixture", .module = 3 },
+            .{ .name = "sec_gen", .module = 4 },
+        } },
+        .{ .root = other_data.file, .imports = &.{} },
+        .{ .root = fixture.file, .imports = &.{} },
+        .{ .root = null, .imports = &.{} },
+        .{ .root = f.file, .imports = &.{.{ .name = "sec_gen", .module = 6 }} },
+        .{ .root = later.file, .imports = &.{} },
+    }, &.{
+        .{ .file = f.file, .module = 0, .others = &.{ 1, 5 }, .compile = 0 },
+    });
+    // Primary module has no `"data.txt"` import and `src/data.txt` exists -> relative wins
+    try testing.expectEqualStrings("*const [3:0]u8 = \"rel\"", try typeAt(&w, f.file, src, "rel_wins", 0));
+    // Primary module has no `"test_fixture"` and no sibling file -> secondary named embed resolves
+    try testing.expectEqualStrings("*const [3:0]u8 = \"fix\"", try typeAt(&w, f.file, src, "test_only", 0));
+    // Primary module defines rootless `"gen.txt"` -> stays unknown instead of reading sibling
+    try testing.expectEqualStrings("unknown", try typeAt(&w, f.file, src, "rootless", 0));
+    // Earlier secondary module (1) claims `"sec_gen"` with an unknown root -> later secondary
+    // module (5) must not bypass it
+    try testing.expectEqualStrings("unknown", try typeAt(&w, f.file, src, "sec_rootless", 0));
+}
+
 test "@import of a zon file is its value in inference and comptime evaluation" {
     var w: World = undefined;
     try w.init();

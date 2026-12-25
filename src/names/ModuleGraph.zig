@@ -324,8 +324,17 @@ pub fn importTargets(g: *const ModuleGraph, arena: Allocator, file: FileId, name
     return targets.items;
 }
 
+/// Whether any module `file` belongs to imports a module named `name` (excluding `std`, `builtin`
+/// and `root`, which are not entries in `Module.imports`)
+pub fn hasModuleImport(g: *const ModuleGraph, file: FileId, name: []const u8) bool {
+    const e = g.entry(file) orelse return false;
+    if (g.moduleImport(e.module, name) != null) return true;
+    for (e.others) |other| if (g.moduleImport(other, name) != null) return true;
+    return false;
+}
+
 /// The module that module `module` imports as `name`
-fn moduleImport(g: *const ModuleGraph, module: u32, name: []const u8) ?u32 {
+pub fn moduleImport(g: *const ModuleGraph, module: u32, name: []const u8) ?u32 {
     if (module == std_module) return null;
     for (g.modules[module].imports) |imp| {
         if (std.mem.eql(u8, imp.name, name)) return imp.module;

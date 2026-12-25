@@ -200,7 +200,7 @@ fn standalone(server: *Server, ctx: *Db.Ctx, arena: Allocator, file: FileId, pat
             if (!std.mem.endsWith(u8, imp, ".zig") and !std.mem.endsWith(u8, imp, ".zon")) return false;
             const resolved = try za.base.Vfs.resolve(.native, arena, dir, imp) orelse return false;
             if (!isInside(root_dir, resolved)) return false;
-            if (std.mem.endsWith(u8, imp, ".zig")) try path_imports.append(arena, imp);
+            try path_imports.append(arena, imp);
             const target = try server.vfs.intern(resolved);
             if ((try seen.getOrPut(arena, target)).found_existing) continue;
             try stack.append(arena, target);

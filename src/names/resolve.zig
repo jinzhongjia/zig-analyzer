@@ -402,32 +402,7 @@ pub const Resolver = struct {
 
     pub fn resolveImport(r: *Resolver, file: FileId, name: []const u8) Error!?FileId {
         if (std.mem.endsWith(u8, name, ".zig") or std.mem.endsWith(u8, name, ".zon")) {
-            const dir = std.fs.path.dirname(r.vfs().path(file)) orelse return null;
-            const target = try Vfs.resolve(.native, r.arena, dir, name) orelse return null;
-            // A relative import may not leave the directory of the module root: the compiler
-            // reports `import of file outside module path` and compiles nothing from it. A file
-            // outside the module graph has no single module root here (build scripts are rooted
-            // at the build root, single-file roots are computed from imports), so its imports are
-            // not limited.
-            if (try r.ctx.get(ModuleGraph.Input, {})) |graph| if (graph.entry(file)) |e| {
-                var allowed = false;
-                for ([_][]const u32{ &.{e.module}, e.others }) |modules| for (modules) |m| {
-                    const root: ?FileId = if (m == ModuleGraph.std_module) blk: {
-                        // The standard library can have its own root in the compilation that
-                        // reached the file (its `zig_lib_dir`)
-                        const c = e.compile orelse break :blk graph.std_root;
-                        if (c >= graph.compiles.len) break :blk graph.std_root;
-                        break :blk graph.compiles[c].std_root orelse graph.std_root;
-                    } else graph.modules[m].root;
-                    const module_dir = std.fs.path.dirname(r.vfs().path(root orelse continue)) orelse continue;
-                    if (r.vfs().isUnder(target, module_dir)) {
-                        allowed = true;
-                        break;
-                    }
-                };
-                if (!allowed) return null;
-            };
-            return try r.vfs().intern(target);
+            return r.resolvePathOrModuleImport(try r.ctx.get(ModuleGraph.Input, {}), file, name);
         }
         if (r.context) |c| if (ModuleGraph.isContextName(name)) {
             const targets = try r.ctx.get(ModuleGraph.ContextImports, .{ .file = file, .context = c });
@@ -440,12 +415,117 @@ pub const Resolver = struct {
         return graph.importTarget(file, name);
     }
 
-    /// The file `@embedFile(path)` in `file` reads: the root file of the module the file's module
-    /// imports as `path` (such as one added with `addAnonymousImport`), which the compiler prefers
-    /// over a file of the same name; otherwise the file at relative path `path`
+    /// Resolves a `.zig` / `.zon` import name in `file` using the highest-priority module that
+    /// accepts it: each module checks its named import table before treating the name as a
+    /// relative path under that module's root directory. A named module whose root is unknown
+    /// returns null rather than falling back to a sibling file.
+    fn resolvePathOrModuleImport(r: *Resolver, graph: ?*const ModuleGraph, file: FileId, name: []const u8) Error!?FileId {
+        const g = graph orelse return r.resolveUnrestrictedRelative(file, name);
+        const e = g.entry(file) orelse return r.resolveUnrestrictedRelative(file, name);
+        var rel_resolved = false;
+        var rel_path: ?[]const u8 = null;
+        for ([_][]const u32{ &.{e.module}, e.others }) |modules| for (modules) |m| {
+            if (g.moduleImport(m, name)) |target_mod| return g.modules[target_mod].root;
+            if (!rel_resolved) {
+                rel_resolved = true;
+                if (std.fs.path.dirname(r.vfs().path(file))) |dir| {
+                    rel_path = try Vfs.resolve(.native, r.arena, dir, name);
+                }
+            }
+            const target = rel_path orelse continue;
+            const mdir = r.moduleDir(g, e, m) orelse continue;
+            if (r.vfs().isUnder(target, mdir)) return try r.vfs().intern(target);
+        };
+        return null;
+    }
+
+    /// Resolves all distinct targets of a `.zig` / `.zon` import name across every module `file`
+    /// belongs to, in module priority order: modules that define `name` in their import table
+    /// contribute their module root (without falling back to a relative file), and modules that
+    /// do not contribute the relative path if it stays under that module's root directory.
+    fn resolvePathOrModuleTargets(r: *Resolver, graph: ?*const ModuleGraph, file: FileId, name: []const u8) Error![]const FileId {
+        const g = graph orelse {
+            const target = try r.resolveUnrestrictedRelative(file, name) orelse return &.{};
+            return r.arena.dupe(FileId, &.{target});
+        };
+        const e = g.entry(file) orelse {
+            const target = try r.resolveUnrestrictedRelative(file, name) orelse return &.{};
+            return r.arena.dupe(FileId, &.{target});
+        };
+        var targets: std.ArrayList(FileId) = .empty;
+        var rel_resolved = false;
+        var rel_path: ?[]const u8 = null;
+        var rel_file: ?FileId = null;
+        for ([_][]const u32{ &.{e.module}, e.others }) |modules| for (modules) |m| {
+            const target: FileId = if (g.moduleImport(m, name)) |target_mod|
+                g.modules[target_mod].root orelse continue
+            else blk: {
+                if (!rel_resolved) {
+                    rel_resolved = true;
+                    if (std.fs.path.dirname(r.vfs().path(file))) |dir| {
+                        rel_path = try Vfs.resolve(.native, r.arena, dir, name);
+                    }
+                }
+                const path = rel_path orelse continue;
+                const mdir = r.moduleDir(g, e, m) orelse continue;
+                if (!r.vfs().isUnder(path, mdir)) continue;
+                if (rel_file == null) rel_file = try r.vfs().intern(path);
+                break :blk rel_file.?;
+            };
+            if (std.mem.indexOfScalar(FileId, targets.items, target) == null) try targets.append(r.arena, target);
+        };
+        return targets.items;
+    }
+
+    /// Relative import resolution for a file outside the module graph (build scripts are rooted
+    /// at the build root, single-file roots are computed from imports, so their imports are not
+    /// confined to a single module directory here)
+    fn resolveUnrestrictedRelative(r: *Resolver, file: FileId, name: []const u8) Error!?FileId {
+        const dir = std.fs.path.dirname(r.vfs().path(file)) orelse return null;
+        const target = try Vfs.resolve(.native, r.arena, dir, name) orelse return null;
+        return try r.vfs().intern(target);
+    }
+
+    /// Directory of the root file of module `m` for a relative-import boundary check: the compiler
+    /// reports `import of file outside module path` when a relative import leaves it
+    fn moduleDir(r: *Resolver, g: *const ModuleGraph, e: ModuleGraph.FileEntry, m: u32) ?[]const u8 {
+        const root: ?FileId = if (m == ModuleGraph.std_module) blk: {
+            // The standard library can have its own root in the compilation that reached the file
+            // (its `zig_lib_dir`)
+            const c = e.compile orelse break :blk g.std_root;
+            if (c >= g.compiles.len) break :blk g.std_root;
+            break :blk g.compiles[c].std_root orelse g.std_root;
+        } else g.modules[m].root;
+        return std.fs.path.dirname(r.vfs().path(root orelse return null));
+    }
+
+    /// The file `@embedFile(path)` in `file` reads: context names (`std`, `builtin`, `root`) use
+    /// the module graph; otherwise the primary module's import table takes precedence over a
+    /// relative file (returning null rather than falling back to a sibling file when that named
+    /// module's root is unknown). When the primary module treats `path` as a relative file that
+    /// does not exist and another module `file` belongs to imports `path` by name (such as a lazy
+    /// test-only anonymous embed), secondary modules are checked in priority order
+    /// (`ModuleGraph.importTarget`, so an earlier secondary module with an unknown root still wins
+    /// over later ones).
     pub fn embedTarget(r: *Resolver, file: FileId, path: []const u8) Error!?FileId {
-        if (try r.ctx.get(ModuleGraph.Input, {})) |graph| if (graph.importTarget(file, path)) |target| return target;
+        if (try r.ctx.get(ModuleGraph.Input, {})) |graph| {
+            if (ModuleGraph.isContextName(path)) return graph.importTarget(file, path);
+            if (graph.entry(file)) |e| {
+                if (graph.moduleImport(e.module, path)) |m| return graph.modules[m].root;
+                if (e.others.len > 0 and graph.hasModuleImport(file, path)) {
+                    if (try r.relativeFile(file, path)) |rel| {
+                        if (try r.fileExists(rel)) return rel;
+                    }
+                    return graph.importTarget(file, path);
+                }
+            }
+        }
         return r.relativeFile(file, path);
+    }
+
+    fn fileExists(r: *Resolver, target: FileId) Error!bool {
+        const source = try r.ctx.get(syntax.SourceText, target);
+        return source.owned or try r.ctx.get(database.inputs.FileText, target) != null;
     }
 
     /// The file at relative path `path` in the directory of `file` (`@embedFile`); null for
@@ -457,21 +537,22 @@ pub const Resolver = struct {
     }
 
     /// All targets of `@import(name)` in a file: there are several when the modules the file
-    /// belongs to import different modules as `name`, ordered by module priority, the first one
-    /// being the result of `resolveImport`; a relative path has at most one. `@import("root")` in
-    /// a file outside the module graph, which name resolution leaves unknown, has the files that
-    /// may be compiled as its root (see `singleFileRoots`). Reads the module graph directly,
+    /// belongs to resolve `name` to different files (named module imports or, for `.zig` / `.zon`
+    /// names not in a module's import table, a relative path), ordered by module priority without
+    /// duplicates, with the result of `resolveImport` first when it is non-null. `@import("root")`
+    /// in a file outside the module graph, which name resolution leaves unknown, has the files
+    /// that may be compiled as its root (see `singleFileRoots`). Reads the module graph directly,
     /// without `FileImports` cutting off other changes; meant for requests such as goto, and must
     /// not be used in inference. `FileImportTargets` resolves all strings of a file at once and
     /// memoizes them.
     pub fn resolveImportTargets(r: *Resolver, file: FileId, name: []const u8) Error![]const FileId {
+        const graph = try r.ctx.get(ModuleGraph.Input, {});
         if (std.mem.endsWith(u8, name, ".zig") or std.mem.endsWith(u8, name, ".zon")) {
-            const target = try r.resolveImport(file, name) orelse return &.{};
-            return r.arena.dupe(FileId, &.{target});
+            return r.resolvePathOrModuleTargets(graph, file, name);
         }
-        const graph = try r.ctx.get(ModuleGraph.Input, {}) orelse return &.{};
-        const targets = try graph.importTargets(r.arena, file, name);
-        if (targets.len == 0 and std.mem.eql(u8, name, "root") and graph.entry(file) == null) return r.singleFileRoots(graph, file);
+        const g = graph orelse return &.{};
+        const targets = try g.importTargets(r.arena, file, name);
+        if (targets.len == 0 and std.mem.eql(u8, name, "root") and g.entry(file) == null) return r.singleFileRoots(g, file);
         return targets;
     }
 
