@@ -12604,3 +12604,116 @@ test "hover shows the inferred error set of functions returning !T" {
         };
     }
 }
+
+test "completion and hover at every offset of a file that is only a member access do not fail" {
+    const texts = [_][]const u8{ ".", "x.", ".x", "_ = .", "a.b.", "\n.", "@." };
+    for (texts) |text| {
+        var w: World = undefined;
+        try w.init();
+        defer w.deinit();
+        const added = try w.add("/p/main.zig", text);
+        var ctx = w.db.beginRead(w.arena.allocator());
+        defer ctx.end();
+        var r = resolver(&w, &ctx);
+        var offset: u32 = 0;
+        while (offset <= text.len) : (offset += 1) {
+            _ = try completion.complete(&r, added.file, offset, .{ .auto_import = false });
+            _ = try hover.hover(&r, added.file, offset, &.{}, .count);
+            _ = try definition.definition(&r, added.file, offset);
+        }
+    }
+}
+
+test "completion and hover on a union field of an unknown type" {
+    const text =
+        \\const U = union(enum) {
+        \\    known: u8,
+        \\    unknown: Missing,
+        \\    nested: *const Missing.Inner,
+        \\};
+        \\fn f(u: U) void {
+        \\    switch (u) {
+        \\        .unknown => |payload| _ = payload,
+        \\        else => {},
+        \\    }
+        \\    const v: U = .{ .known = 1 };
+        \\    _ = v.<|>;
+        \\}
+        \\
+    ;
+    var w: World = undefined;
+    try w.init();
+    defer w.deinit();
+    const added = try w.add("/p/main.zig", text);
+    var ctx = w.db.beginRead(w.arena.allocator());
+    defer ctx.end();
+    var r = resolver(&w, &ctx);
+
+    // The members after `v.`: the fields with the known one typed, and the others without a type
+    const items = (try completion.complete(&r, added.file, added.cursor, .{ .auto_import = false })).items;
+    var seen: usize = 0;
+    for (items) |it| {
+        if (std.mem.eql(u8, it.label, "known")) {
+            seen += 1;
+            try testing.expectEqualStrings("u8", it.detail.?);
+        } else if (std.mem.eql(u8, it.label, "unknown") or std.mem.eql(u8, it.label, "nested")) {
+            seen += 1;
+            try testing.expect(it.detail == null);
+            try testing.expect(it.type_annotation == null);
+        }
+    }
+    try testing.expectEqual(@as(usize, 3), seen);
+
+    // Hover on the fields and on the capture of the unknown payload shows what is known
+    const clean = try std.mem.concat(w.arena.allocator(), u8, &.{ text[0..added.cursor], text[added.cursor + 3 ..] });
+    const hovers = [_]struct { []const u8, []const u8 }{
+        .{ "unknown: Missing", "```zig\nunknown: unknown\n```" },
+        .{ "nested: *const", "```zig\nnested: unknown\n```" },
+        .{ "payload|", "```zig\npayload: unknown\n```" },
+    };
+    for (hovers) |c| {
+        const at: u32 = @intCast(std.mem.indexOf(u8, clean, c[0]).?);
+        const info = try hover.hover(&r, added.file, at, &.{}, .count) orelse return error.NoHover;
+        testing.expectEqualStrings(c[1], info.text) catch |err| {
+            std.debug.print("hover at `{s}`\n", .{c[0]});
+            return err;
+        };
+    }
+}
+
+test "hover on fields of a container declared on one line" {
+    const text =
+        \\const P = struct { a: u8, b: u16 };
+        \\const E = enum { x, y };
+        \\const U = union(enum) { i: u8, f: f32 };
+        \\fn f(p: P, u: U) void {
+        \\    _ = .{ p.a, p.b, E.x, u };
+        \\}
+        \\
+    ;
+    var w: World = undefined;
+    try w.init();
+    defer w.deinit();
+    const added = try w.add("/p/main.zig", text);
+    var ctx = w.db.beginRead(w.arena.allocator());
+    defer ctx.end();
+    var r = resolver(&w, &ctx);
+    // Fields of a container written on one line: the layout puts `b` first (alignment 2)
+    const cases = [_]struct { []const u8, []const u8 }{
+        .{ "a: u8", "```zig\na: u8\n```\n\noffset: 2" },
+        .{ "b: u16", "```zig\nb: u16\n```\n\noffset: 0" },
+        .{ "P =", "```zig\nconst P = struct\n```\n\nsize: 4 · align: 2" },
+        .{ "x, y", "```zig\nx: E = .x\n```" },
+        .{ "i: u8", "```zig\ni: u8\n```" },
+        .{ "f: f32", "```zig\nf: f32\n```" },
+        .{ "a, p.b", "```zig\na: u8\n```\n\noffset: 2" },
+        .{ "b, E", "```zig\nb: u16\n```\n\noffset: 0" },
+    };
+    for (cases) |c| {
+        const info = try hover.hover(&r, added.file, @intCast(std.mem.indexOf(u8, text, c[0]).?), &.{}, .count) orelse return error.NoHover;
+        testing.expectEqualStrings(c[1], info.text) catch |err| {
+            std.debug.print("hover at `{s}`\n", .{c[0]});
+            return err;
+        };
+    }
+}
