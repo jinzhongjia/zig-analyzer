@@ -6837,11 +6837,11 @@ test "hover and embedTarget agree for shared-file @embedFile primary priority an
 
     try testing.expectEqual(@as(?Vfs.FileId, rel_data), try r.embedTarget(shared, "data.txt"));
     const rel_hover = (try hover.hover(&r, shared, @intCast(std.mem.indexOf(u8, text, "rel_wins").?), roots, .count)).?.text;
-    try testing.expect(std.mem.indexOf(u8, rel_hover, "Embedded file `" ++ comptime test_path.native("src/data.txt") ++ "`: 3 bytes") != null);
+    try testing.expect(std.mem.indexOf(u8, rel_hover, std.fmt.comptimePrint("Embedded file `src{c}data.txt`: 3 bytes", .{std.fs.path.sep})) != null);
 
     try testing.expectEqual(@as(?Vfs.FileId, fixture), try r.embedTarget(shared, "test_fixture"));
     const fix_hover = (try hover.hover(&r, shared, @intCast(std.mem.indexOf(u8, text, "test_only").?), roots, .count)).?.text;
-    try testing.expect(std.mem.indexOf(u8, fix_hover, "Embedded file `" ++ comptime test_path.native("other/fixture.txt") ++ "`: 3 bytes") != null);
+    try testing.expect(std.mem.indexOf(u8, fix_hover, std.fmt.comptimePrint("Embedded file `other{c}fixture.txt`: 3 bytes", .{std.fs.path.sep})) != null);
 
     try testing.expectEqual(@as(?Vfs.FileId, null), try r.embedTarget(shared, "gen.txt"));
     const gen_hover = (try hover.hover(&r, shared, @intCast(std.mem.indexOf(u8, text, "rootless").?), roots, .count)).?.text;
