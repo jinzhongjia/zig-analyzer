@@ -12658,6 +12658,8 @@ test "completion and hover on a union field of an unknown type" {
             try testing.expectEqualStrings("u8", it.detail.?);
         } else if (std.mem.eql(u8, it.label, "unknown") or std.mem.eql(u8, it.label, "nested")) {
             seen += 1;
+            try testing.expect(it.detail == null);
+            try testing.expect(it.type_annotation == null);
         }
     }
     try testing.expectEqual(@as(usize, 3), seen);
