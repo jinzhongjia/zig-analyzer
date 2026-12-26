@@ -17,6 +17,10 @@ on:
       - .github/workflows/mirror.yml
   workflow_dispatch:
 
+# The mirrors are pushed with deploy keys, so the workflow token only reads this repository
+permissions:
+  contents: read
+
 concurrency:
   group: mirror-${{ github.ref }}
   cancel-in-progress: false
