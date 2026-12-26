@@ -6801,6 +6801,53 @@ test "hover shows the file and size of @embedFile values, and the content of sho
     }
 }
 
+test "hover and embedTarget agree for shared-file @embedFile primary priority and secondary fallback" {
+    // Prevents hover from displaying content from a different file than `Resolver.embedTarget`
+    const text =
+        \\const rel_wins = @embedFile("data.txt");
+        \\const test_only = @embedFile("test_fixture");
+        \\const rootless = @embedFile("gen.txt");
+        \\
+    ;
+    var w: World = undefined;
+    try w.init();
+    defer w.deinit();
+    const arena = w.arena.allocator();
+    const rel_data = (try w.add("/p/src/data.txt", "rel")).file;
+    const other_data = (try w.add("/p/other/data.txt", "other")).file;
+    const fixture = (try w.add("/p/other/fixture.txt", "fix")).file;
+    _ = try w.add("/p/src/gen.txt", "sib");
+    const shared = (try w.add("/p/src/shared.zig", text)).file;
+    try w.setGraph(null, &.{
+        .{ .root = shared, .imports = &.{.{ .name = "gen.txt", .module = 4 }} },
+        .{ .root = shared, .imports = &.{
+            .{ .name = "data.txt", .module = 2 },
+            .{ .name = "test_fixture", .module = 3 },
+        } },
+        .{ .root = other_data, .imports = &.{} },
+        .{ .root = fixture, .imports = &.{} },
+        .{ .root = null, .imports = &.{} },
+    }, &.{
+        .{ .file = shared, .module = 0, .others = &.{1}, .compile = 0 },
+    });
+    var ctx = w.db.beginRead(arena);
+    defer ctx.end();
+    var r = resolver(&w, &ctx);
+    const roots: []const []const u8 = &.{test_path.native("/p")};
+
+    try testing.expectEqual(@as(?Vfs.FileId, rel_data), try r.embedTarget(shared, "data.txt"));
+    const rel_hover = (try hover.hover(&r, shared, @intCast(std.mem.indexOf(u8, text, "rel_wins").?), roots, .count)).?.text;
+    try testing.expect(std.mem.indexOf(u8, rel_hover, std.fmt.comptimePrint("Embedded file `src{c}data.txt`: 3 bytes", .{std.fs.path.sep})) != null);
+
+    try testing.expectEqual(@as(?Vfs.FileId, fixture), try r.embedTarget(shared, "test_fixture"));
+    const fix_hover = (try hover.hover(&r, shared, @intCast(std.mem.indexOf(u8, text, "test_only").?), roots, .count)).?.text;
+    try testing.expect(std.mem.indexOf(u8, fix_hover, std.fmt.comptimePrint("Embedded file `other{c}fixture.txt`: 3 bytes", .{std.fs.path.sep})) != null);
+
+    try testing.expectEqual(@as(?Vfs.FileId, null), try r.embedTarget(shared, "gen.txt"));
+    const gen_hover = (try hover.hover(&r, shared, @intCast(std.mem.indexOf(u8, text, "rootless").?), roots, .count)).?.text;
+    try testing.expect(std.mem.indexOf(u8, gen_hover, "Embedded file") == null);
+}
+
 test "hover and completion on a re-exported declaration show the original's doc" {
     const cases = [_]struct { []const u8, []const u8, []const u8 }{
         // A re-export through `@import(...).Name`

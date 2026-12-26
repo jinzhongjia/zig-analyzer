@@ -699,3 +699,253 @@ test "single-file mode: @import(\"root\") is the file itself for goto, reference
     _ = try h.request("shutdown", {});
     try h.notify("exit", {});
 }
+
+test "module imports whose names end in .zig or .zon resolve through build.zig" {
+    // Prevents `@import("build.zig.zon")` and `@import("foo.zig")` added via `addAnonymousImport`
+    // from resolving as relative files instead of the named modules
+    const build_zig =
+        \\const std = @import("std");
+        \\pub fn build(b: *std.Build) void {
+        \\    const mod = b.createModule(.{
+        \\        .root_source_file = b.path("src/main.zig"),
+        \\        .target = b.standardTargetOptions(.{}),
+        \\        .optimize = b.standardOptimizeOption(.{}),
+        \\    });
+        \\    mod.addAnonymousImport("build.zig.zon", .{ .root_source_file = b.path("build.zig.zon") });
+        \\    mod.addAnonymousImport("foo.zig", .{ .root_source_file = b.path("other/foo.zig") });
+        \\    const exe = b.addExecutable(.{ .name = "demo", .root_module = mod });
+        \\    b.installArtifact(exe);
+        \\}
+        \\
+    ;
+    const manifest_zon =
+        \\.{
+        \\    .name = .demo,
+        \\    .version = "1.2.3",
+        \\    .fingerprint = 0xd642dfa0858809cc,
+        \\    .paths = .{""},
+        \\}
+        \\
+    ;
+    const other_foo = "pub const from_module: u32 = 42;\n";
+    const src_foo = "pub const from_relative: u32 = 99;\n";
+    const main_src =
+        \\const manifest = @import("build.zig.zon");
+        \\const foo = @import("foo.zig");
+        \\const rel = @import("./foo.zig");
+        \\pub fn main() void {
+        \\    const ver = manifest.version;
+        \\    const a = foo.from_module;
+        \\    const b = rel.from_relative;
+        \\    _ = .{ ver, a, b };
+        \\    foo.
+        \\}
+        \\
+    ;
+    var project = try fixture.Project.create(&.{
+        .{ .path = "build.zig", .text = build_zig },
+        .{ .path = "build.zig.zon", .text = manifest_zon },
+        .{ .path = "other/foo.zig", .text = other_foo },
+        .{ .path = "src/foo.zig", .text = src_foo },
+        .{ .path = "src/main.zig", .text = main_src },
+    });
+    defer project.deinit();
+    var h: Harness = undefined;
+    try h.start();
+    defer h.finish();
+    const root_uri = try za.base.uri.fromPath(h.arena.allocator(), project.root);
+    _ = try h.request("initialize", .{ .rootUri = root_uri, .capabilities = Empty{} });
+    try h.notify("initialized", Empty{});
+    const uri = try za.base.uri.fromPath(h.arena.allocator(), try project.path(h.arena.allocator(), "src/main.zig"));
+    try h.notify("textDocument/didOpen", .{ .textDocument = .{ .uri = uri, .languageId = "zig", .version = 1, .text = main_src } });
+    _ = try h.request("zig-analyzer/waitIdle", {});
+
+    // Goto on the import strings and accessed members targets the exact module files, not sibling
+    // paths in `src/`
+    const manifest_uri = try za.base.uri.fromPath(h.arena.allocator(), try project.path(h.arena.allocator(), "build.zig.zon"));
+    const other_uri = try za.base.uri.fromPath(h.arena.allocator(), try project.path(h.arena.allocator(), "other/foo.zig"));
+    const src_foo_uri = try za.base.uri.fromPath(h.arena.allocator(), try project.path(h.arena.allocator(), "src/foo.zig"));
+    const gotoUri = struct {
+        fn at(harness: *Harness, doc_uri: []const u8, text: []const u8, needle: []const u8) ![]const u8 {
+            const resp = try harness.request("textDocument/definition", .{ .textDocument = .{ .uri = doc_uri }, .position = position(text, needle) });
+            return resp.object.get("result").?.object.get("uri").?.string;
+        }
+    }.at;
+    try testing.expectEqualStrings(manifest_uri, try gotoUri(&h, uri, main_src, "\"build.zig.zon\""));
+    try testing.expectEqualStrings(other_uri, try gotoUri(&h, uri, main_src, "\"foo.zig\""));
+    try testing.expectEqualStrings(src_foo_uri, try gotoUri(&h, uri, main_src, "\"./foo.zig\""));
+    try testing.expectEqualStrings("build.zig.zon:2", try gotoAt(&h, uri, main_src, "version;"));
+    try testing.expectEqualStrings("foo.zig:0", try gotoAt(&h, uri, main_src, "from_module;"));
+    try testing.expectEqualStrings("foo.zig:0", try gotoAt(&h, uri, main_src, "from_relative;"));
+    // Hover shows the ZON field value and the module's constant, not the sibling file's
+    try testing.expectEqualStrings("```zig\nconst ver: *const [5:0]u8 = \"1.2.3\"\n```", try hoverText(&h, uri, main_src, "ver ="));
+    try testing.expectEqualStrings("```zig\nconst a: u32 = 42\n```", try hoverText(&h, uri, main_src, "a ="));
+    try testing.expectEqualStrings("```zig\nconst b: u32 = 99\n```", try hoverText(&h, uri, main_src, "b ="));
+    // Member completion after `foo.` lists the module's member, not the sibling file's
+    const p = position(main_src, "foo.\n");
+    const labels = try completionLabels(&h, uri, p.line, p.character + 4);
+    try testing.expect(contains(labels, "from_module"));
+    try testing.expect(!contains(labels, "from_relative"));
+    // Find references on `other/foo.zig`'s `from_module` finds the reference in `src/main.zig`
+    const refs = try h.request("textDocument/references", .{ .textDocument = .{ .uri = other_uri }, .position = position(other_foo, "from_module"), .context = .{ .includeDeclaration = true } });
+    try testing.expectEqual(2, refs.object.get("result").?.array.items.len);
+    _ = try h.request("shutdown", {});
+    try h.notify("exit", {});
+}
+
+test "shared file with a relative import in one module and a named module import in another" {
+    // Prevents goto and references from dropping the relative file or inverting priority when a
+    // shared file resolves `@import("foo.zig")` relatively in one compile step and via
+    // `addAnonymousImport` in another
+    const build_zig =
+        \\const std = @import("std");
+        \\pub fn build(b: *std.Build) void {
+        \\    const target = b.standardTargetOptions(.{});
+        \\    const optimize = b.standardOptimizeOption(.{});
+        \\    const mod_rel = b.createModule(.{
+        \\        .root_source_file = b.path("src/shared.zig"),
+        \\        .target = target,
+        \\        .optimize = optimize,
+        \\    });
+        \\    const exe_rel = b.addExecutable(.{ .name = "rel", .root_module = mod_rel });
+        \\    b.installArtifact(exe_rel);
+        \\    const mod_named = b.createModule(.{
+        \\        .root_source_file = b.path("src/shared.zig"),
+        \\        .target = target,
+        \\        .optimize = optimize,
+        \\    });
+        \\    mod_named.addAnonymousImport("foo.zig", .{ .root_source_file = b.path("other/foo.zig") });
+        \\    const exe_named = b.addExecutable(.{ .name = "named", .root_module = mod_named });
+        \\    const named_step = b.step("named", "build with named module");
+        \\    named_step.dependOn(&exe_named.step);
+        \\}
+        \\
+    ;
+    const src_foo = "pub const value: u32 = 1;\n";
+    const other_foo = "pub const value: u32 = 2;\n";
+    const shared_src =
+        \\const foo = @import("foo.zig");
+        \\pub fn main() void {
+        \\    const v = foo.value;
+        \\    _ = v;
+        \\}
+        \\
+    ;
+    var project = try fixture.Project.create(&.{
+        .{ .path = "build.zig", .text = build_zig },
+        .{ .path = "src/foo.zig", .text = src_foo },
+        .{ .path = "other/foo.zig", .text = other_foo },
+        .{ .path = "src/shared.zig", .text = shared_src },
+    });
+    defer project.deinit();
+    var h: Harness = undefined;
+    try h.start();
+    defer h.finish();
+    const root_uri = try za.base.uri.fromPath(h.arena.allocator(), project.root);
+    _ = try h.request("initialize", .{ .rootUri = root_uri, .capabilities = Empty{} });
+    try h.notify("initialized", Empty{});
+    const shared_uri = try za.base.uri.fromPath(h.arena.allocator(), try project.path(h.arena.allocator(), "src/shared.zig"));
+    const src_foo_uri = try za.base.uri.fromPath(h.arena.allocator(), try project.path(h.arena.allocator(), "src/foo.zig"));
+    const other_foo_uri = try za.base.uri.fromPath(h.arena.allocator(), try project.path(h.arena.allocator(), "other/foo.zig"));
+    try h.notify("textDocument/didOpen", .{ .textDocument = .{ .uri = shared_uri, .languageId = "zig", .version = 1, .text = shared_src } });
+    _ = try h.request("zig-analyzer/waitIdle", {});
+
+    // Goto on `@import("foo.zig")` and `foo.value` lists both targets in module priority order:
+    // `exe_rel` (`src/foo.zig`) first, `exe_named` (`other/foo.zig`) second
+    const import_def = try h.request("textDocument/definition", .{ .textDocument = .{ .uri = shared_uri }, .position = position(shared_src, "\"foo.zig\"") });
+    const import_locs = import_def.object.get("result").?.array.items;
+    try testing.expectEqual(2, import_locs.len);
+    try testing.expectEqualStrings(src_foo_uri, import_locs[0].object.get("uri").?.string);
+    try testing.expectEqualStrings(other_foo_uri, import_locs[1].object.get("uri").?.string);
+
+    const member_def = try h.request("textDocument/definition", .{ .textDocument = .{ .uri = shared_uri }, .position = position(shared_src, "value;") });
+    const member_locs = member_def.object.get("result").?.array.items;
+    try testing.expectEqual(2, member_locs.len);
+    try testing.expectEqualStrings(src_foo_uri, member_locs[0].object.get("uri").?.string);
+    try testing.expectEqualStrings(other_foo_uri, member_locs[1].object.get("uri").?.string);
+
+    // Single-target inference (hover) follows the highest-priority module (`exe_rel` -> `1`)
+    try testing.expectEqualStrings("```zig\nconst v: u32 = 1\n```", try hoverText(&h, shared_uri, shared_src, "v ="));
+
+    // Find references on both `src/foo.zig` and `other/foo.zig` finds the shared reference
+    const rel_refs = try h.request("textDocument/references", .{ .textDocument = .{ .uri = src_foo_uri }, .position = position(src_foo, "value"), .context = .{ .includeDeclaration = true } });
+    try testing.expectEqual(2, rel_refs.object.get("result").?.array.items.len);
+    const mod_refs = try h.request("textDocument/references", .{ .textDocument = .{ .uri = other_foo_uri }, .position = position(other_foo, "value"), .context = .{ .includeDeclaration = true } });
+    try testing.expectEqual(2, mod_refs.object.get("result").?.array.items.len);
+
+    _ = try h.request("shutdown", {});
+    try h.notify("exit", {});
+}
+
+test "nested member goto resolves secondary relative file when primary module import root is unresolved" {
+    // Prevents `cfg.sub.value` goto and references from failing when the primary module defines
+    // `"cfg.zig"` with an unknown generated root while a secondary module resolves sibling
+    // `src/cfg.zig`, while keeping inference unresolved for the primary module
+    const build_zig =
+        \\const std = @import("std");
+        \\pub fn build(b: *std.Build) void {
+        \\    const target = b.standardTargetOptions(.{});
+        \\    const optimize = b.standardOptimizeOption(.{});
+        \\    const mod_gen = b.createModule(.{
+        \\        .root_source_file = b.path("src/shared.zig"),
+        \\        .target = target,
+        \\        .optimize = optimize,
+        \\    });
+        \\    mod_gen.addImport("cfg.zig", b.createModule(.{}));
+        \\    b.installArtifact(b.addExecutable(.{ .name = "gen", .root_module = mod_gen }));
+        \\    const mod_rel = b.createModule(.{
+        \\        .root_source_file = b.path("src/shared.zig"),
+        \\        .target = target,
+        \\        .optimize = optimize,
+        \\    });
+        \\    const rel_step = b.step("rel", "build relative variant");
+        \\    rel_step.dependOn(&b.addExecutable(.{ .name = "rel", .root_module = mod_rel }).step);
+        \\}
+        \\
+    ;
+    const src_cfg =
+        \\pub const sub = struct {
+        \\    pub const value: u32 = 1;
+        \\};
+        \\
+    ;
+    const shared_src =
+        \\const cfg = @import("cfg.zig");
+        \\pub fn main() void {
+        \\    const s = cfg.sub;
+        \\    const v = cfg.sub.value;
+        \\    const w = s.value;
+        \\    _ = .{ v, w };
+        \\}
+        \\
+    ;
+    var project = try fixture.Project.create(&.{
+        .{ .path = "build.zig", .text = build_zig },
+        .{ .path = "src/cfg.zig", .text = src_cfg },
+        .{ .path = "src/shared.zig", .text = shared_src },
+    });
+    defer project.deinit();
+    var h: Harness = undefined;
+    try h.start();
+    defer h.finish();
+    const root_uri = try za.base.uri.fromPath(h.arena.allocator(), project.root);
+    _ = try h.request("initialize", .{ .rootUri = root_uri, .capabilities = Empty{} });
+    try h.notify("initialized", Empty{});
+    const shared_uri = try za.base.uri.fromPath(h.arena.allocator(), try project.path(h.arena.allocator(), "src/shared.zig"));
+    const cfg_uri = try za.base.uri.fromPath(h.arena.allocator(), try project.path(h.arena.allocator(), "src/cfg.zig"));
+    try h.notify("textDocument/didOpen", .{ .textDocument = .{ .uri = shared_uri, .languageId = "zig", .version = 1, .text = shared_src } });
+    _ = try h.request("zig-analyzer/waitIdle", {});
+
+    // Goto reaches both `cfg.sub` and nested `cfg.sub.value` (and through local alias `s.value`)
+    try testing.expectEqualStrings("cfg.zig:0", try gotoAt(&h, shared_uri, shared_src, "sub;"));
+    try testing.expectEqualStrings("cfg.zig:1", try gotoAt(&h, shared_uri, shared_src, "value;\n    const w"));
+    try testing.expectEqualStrings("cfg.zig:1", try gotoAt(&h, shared_uri, shared_src, "value;\n    _ ="));
+    // Inference still treats the primary rootless import as unresolved
+    try testing.expectEqualStrings("```zig\nconst v: unknown\n```", try hoverText(&h, shared_uri, shared_src, "v ="));
+    // References on `src/cfg.zig`'s `value` find both nested uses in `src/shared.zig`
+    const refs = try h.request("textDocument/references", .{ .textDocument = .{ .uri = cfg_uri }, .position = position(src_cfg, "value"), .context = .{ .includeDeclaration = true } });
+    try testing.expectEqual(3, refs.object.get("result").?.array.items.len);
+
+    _ = try h.request("shutdown", {});
+    try h.notify("exit", {});
+}

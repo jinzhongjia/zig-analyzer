@@ -122,6 +122,7 @@ pub fn willRenameFiles(server: *Server, r: *Resolver, arena: Allocator, params: 
     var files: std.ArrayList(Vfs.FileId) = .empty;
     for (scope.keys()) |f| if (!duplicates.contains(f) and editable(server, rules, f)) try files.append(arena, f);
     const edits = try ide.file_rename.edits(r, files.items, &moves);
+    if (edits.conflict) |p| return .{ .failed = try fixProblem(server, r, arena, "cannot update the paths to the renamed files", p.file, p.offset, p.message) };
     if (edits.files.len == 0) return .{ .ok = null };
     if (try server.subProjectGap(r, .{ .imports = edits.imports }, .edit)) |reason| return .{ .failed = try std.fmt.allocPrint(arena, "cannot update the paths to the renamed files: {s}", .{reason}) };
     return .{ .ok = try workspaceEdit(server, r, arena, edits.files, null) };

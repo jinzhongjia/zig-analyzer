@@ -1601,7 +1601,14 @@ fn importSpecNames(r: *Resolver, graph: *const database.ModuleGraph, from: FileI
     for (relative) |*c| if (c.* == '\\') {
         c.* = '/';
     };
-    return relative;
+    // The compiler matches a name against the module's imports by exact string, so a module
+    // literally named `./x.zig` shadows the path too: keep prefixing `./` until no exact table
+    // entry matches
+    var candidate = relative;
+    while (graph.hasModuleImport(from, candidate)) {
+        candidate = try std.fmt.allocPrint(r.arena, "./{s}", .{candidate});
+    }
+    return candidate;
 }
 
 /// The highest-priority module both files belong to, other than the standard library; null when

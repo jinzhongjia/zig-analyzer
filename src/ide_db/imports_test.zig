@@ -1107,3 +1107,47 @@ test "auto imports reuse namespace aliases of bodies and enclosing containers" {
         try testing.expect(editContaining(result, "util.zig") == null);
     }
 }
+
+test "auto imports prefix ./ when a relative file path collides with a module name" {
+    // Prevents auto-import from writing `@import("foo.zig")` for a sibling file when a module is
+    // imported under the name `"foo.zig"`
+    var w: World = undefined;
+    try w.init();
+    defer w.deinit();
+    const f = try w.fixture(
+        \\//- /p/src/main.zig module:app deps:foo.zig=other
+        \\fn main() void { _ = <|>missing; }
+        \\//- /p/src/foo.zig in:app
+        \\pub const SiblingThing = u32;
+        \\//- /p/other/foo.zig module:other
+        \\pub const ModuleThing = u32;
+    );
+    const at = f.cursor.?;
+    const sibling = find(try run(&w, at.file, at.offset, "SiblingT", 128), "SiblingThing").?;
+    try testing.expectEqualStrings("const SiblingThing = @import(\"./foo.zig\").SiblingThing;\n", sibling.import_edit.?.text);
+    const mod = find(try run(&w, at.file, at.offset, "ModuleT", 128), "ModuleThing").?;
+    try testing.expectEqualStrings("const ModuleThing = @import(\"foo.zig\").ModuleThing;\n", mod.import_edit.?.text);
+}
+
+test "auto imports keep prefixing ./ when both name and ./name are module names" {
+    // Prevents auto-import from emitting `@import("./foo.zig")` for a sibling file when `./foo.zig`
+    // is also registered in the module's import table
+    var w: World = undefined;
+    try w.init();
+    defer w.deinit();
+    const f = try w.fixture(
+        \\//- /p/src/main.zig module:app deps:foo.zig=other,./foo.zig=other2
+        \\fn main() void { _ = <|>missing; }
+        \\//- /p/src/foo.zig in:app
+        \\pub const SiblingThing = u32;
+        \\//- /p/other/foo.zig module:other
+        \\pub const ModuleThing = u32;
+        \\//- /p/other2/foo.zig module:other2
+        \\pub const DotModuleThing = u32;
+    );
+    const at = f.cursor.?;
+    const sibling = find(try run(&w, at.file, at.offset, "SiblingT", 128), "SiblingThing").?;
+    try testing.expectEqualStrings("const SiblingThing = @import(\"././foo.zig\").SiblingThing;\n", sibling.import_edit.?.text);
+    const dot_mod = find(try run(&w, at.file, at.offset, "DotModuleT", 128), "DotModuleThing").?;
+    try testing.expectEqualStrings("const DotModuleThing = @import(\"./foo.zig\").DotModuleThing;\n", dot_mod.import_edit.?.text);
+}
