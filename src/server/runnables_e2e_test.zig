@@ -240,3 +240,30 @@ test "runnables: code lenses are offered only to a client that runs their comman
     try testing.expectEqualStrings("zig run script.zig", arg.object.get("label").?.string);
     try testing.expectEqualStrings("▶ Run test", lenses[1].object.get("command").?.object.get("title").?.string);
 }
+
+const std_lib_build =
+    \\const std = @import("std");
+    \\pub fn build(b: *std.Build) void {
+    \\    const t = b.addTest(.{
+    \\        .root_module = b.createModule(.{ .root_source_file = b.path("lib/std/std.zig"), .target = b.graph.host }),
+    \\        .zig_lib_dir = b.path("lib"),
+    \\    });
+    \\    b.step("check", "Compile the tests").dependOn(&t.step);
+    \\}
+    \\
+;
+
+const std_lib_mem = "pub fn trimEnd() void {}\ntest \"std test\" {}\n";
+
+test "runnables: a file of the standard library has no code lenses" {
+    var s: Session = undefined;
+    _ = try s.start(&.{
+        .{ .path = "build.zig", .text = std_lib_build },
+        .{ .path = "lib/std/std.zig", .text = "pub const mem = @import(\"mem.zig\");\n" },
+        .{ .path = "lib/std/mem.zig", .text = std_lib_mem },
+    }, &.{"zig-analyzer.run"});
+    defer s.finish();
+    const u = try s.open("lib/std/mem.zig", std_lib_mem);
+    const resp = try s.h.request("textDocument/codeLens", .{ .textDocument = .{ .uri = u } });
+    try testing.expectEqual(0, resp.object.get("result").?.array.items.len);
+}

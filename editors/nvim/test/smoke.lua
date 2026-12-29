@@ -333,6 +333,96 @@ vim.wait(30000, function()
 end, 50)
 check(restarted ~= nil and restarted.id ~= old, ':ZigAnalyzer restart')
 
+-- Runnables: code lenses and client commands
+vim.fn.writefile({
+  'const std = @import("std");',
+  'pub fn main() void {}',
+  '',
+  'test "adds" {',
+  '    try std.testing.expectEqual(@as(u32, 2), 1 + 1);',
+  '}',
+}, path('src/runnables.zig'))
+vim.cmd.edit(path('src/runnables.zig'))
+local runnable_buf = vim.api.nvim_get_current_buf()
+restarted:request_sync('zig-analyzer/waitIdle', nil, 60000, runnable_buf)
+local function restarted_request(method, params)
+  local r = restarted:request_sync(method, params, 60000, runnable_buf)
+  if r and r.err then print('     ' .. method .. ': ' .. r.err.message) end
+  return r and r.result
+end
+local runnable_uri = uri('src/runnables.zig')
+local runnables = restarted_request('zig-analyzer/runnables', { textDocument = { uri = runnable_uri } }) or {}
+local has_run, has_test, has_debug = false, false, false
+for _, runnable in ipairs(runnables) do
+  if runnable.kind == 'run' then has_run = true end
+  if runnable.kind == 'test' then has_test = true end
+  if runnable.debug then has_debug = true end
+end
+check(has_run and has_test and has_debug, 'runnables for main and test, with debug')
+
+local commands = vim.tbl_get(restarted.config, 'capabilities', 'experimental', 'commands', 'commands') or {}
+check(vim.tbl_contains(commands, 'zig-analyzer.run') and vim.tbl_contains(commands, 'zig-analyzer.debug'),
+  'the client opts in to runnables')
+local lenses = restarted_request('textDocument/codeLens', { textDocument = { uri = runnable_uri } }) or {}
+local run_lens, debug_lens
+for _, lens in ipairs(lenses) do
+  if lens.command and lens.command.command == 'zig-analyzer.run' then run_lens = run_lens or lens end
+  if lens.command and lens.command.command == 'zig-analyzer.debug' then debug_lens = debug_lens or lens end
+end
+check(run_lens ~= nil and debug_lens ~= nil, 'code lenses for run and debug')
+check(vim.wait(10000, function() return #vim.lsp.codelens.get({ bufnr = runnable_buf }) > 0 end, 50),
+  'code lenses are enabled')
+
+local source_lines = vim.api.nvim_buf_get_lines(runnable_buf, 0, -1, false)
+if run_lens then
+  vim.lsp.commands['zig-analyzer.run'](run_lens.command, { bufnr = runnable_buf, client_id = restarted.id })
+  local terminal = vim.wait(10000, function() return vim.bo.buftype == 'terminal' end, 50)
+  check(terminal and vim.api.nvim_get_current_buf() ~= runnable_buf, 'the run command starts a separate terminal buffer')
+  check(vim.api.nvim_buf_is_valid(runnable_buf) and vim.bo[runnable_buf].buftype == ''
+    and vim.deep_equal(vim.api.nvim_buf_get_lines(runnable_buf, 0, -1, false), source_lines),
+    'the source buffer is unchanged by run')
+end
+local old_unset, old_set = vim.env.ZA_TEST_UNSET, vim.env.ZA_TEST_SET
+vim.env.ZA_TEST_UNSET = nil
+vim.env.ZA_TEST_SET = 'before'
+require('zig-analyzer.runnables').run({ arguments = { { label = 'env', command = {
+  program = 'zig',
+  args = { 'version' },
+  cwd = dir,
+  env = {
+    { name = 'ZA_TEST_UNSET', value = 'during' },
+    { name = 'ZA_TEST_SET', value = 'during' },
+  },
+} } } })
+check(vim.env.ZA_TEST_UNSET == nil and vim.env.ZA_TEST_SET == 'before', 'run restores environment variables')
+vim.env.ZA_TEST_UNSET, vim.env.ZA_TEST_SET = old_unset, old_set
+if debug_lens then
+  local notices = {}
+  local old_notify = vim.notify
+  vim.notify = function(message, ...)
+    table.insert(notices, message)
+    old_notify(message, ...)
+  end
+  vim.lsp.commands['zig-analyzer.debug'](debug_lens.command, { bufnr = runnable_buf, client_id = restarted.id })
+  vim.wait(500)
+  check(vim.iter(notices):any(function(message) return message:find('nvim-dap is required', 1, true) ~= nil end),
+    'debug explains that nvim-dap is missing')
+  vim.notify = old_notify
+
+  local started
+  local old_dap = package.loaded.dap
+  package.loaded.dap = {
+    run = function(config) started = config end,
+  }
+  vim.lsp.commands['zig-analyzer.debug'](debug_lens.command, { bufnr = runnable_buf, client_id = restarted.id })
+  vim.wait(30000, function() return started ~= nil end, 50)
+  package.loaded.dap = old_dap
+  local runnable = debug_lens.command.arguments[1]
+  check(started ~= nil and started.type == 'lldb' and started.program == runnable.debug.program,
+    'debug builds the runnable and starts nvim-dap')
+end
+vim.api.nvim_set_current_buf(main_buf)
+
 -- checkhealth fills its buffer asynchronously
 local function checkhealth_text()
   vim.cmd('checkhealth zig-analyzer')

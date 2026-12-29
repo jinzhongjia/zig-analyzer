@@ -79,6 +79,24 @@ unnamed register without a clipboard); nothing is copied unless you run it. A sh
 view updates itself when the server reports a change. These need a server that implements
 `zig-analyzer/health`.
 
+## Runnables
+
+The plugin enables the server's run, debug, and test code lenses. The lenses appear above their
+declarations; put the cursor on the declaration line and run `:lua vim.lsp.codelens.run()`; map it
+if you like:
+
+```lua
+vim.keymap.set('n', '<leader>cl', vim.lsp.codelens.run)
+```
+
+**Run** and **Run test** start the command in a terminal buffer. **Debug** builds the runnable and
+starts nvim-dap; it needs nvim-dap and an adapter configured for `debug_adapter` (default `lldb`).
+Set it in `setup()`:
+
+```lua
+require('zig-analyzer').setup({ debug_adapter = 'codelldb' })
+```
+
 ## Test
 
 From the zig-analyzer repository: the smoke test opens a copy of `editors/test-project` and needs

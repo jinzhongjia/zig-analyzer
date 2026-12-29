@@ -151,6 +151,13 @@ vim.lsp.enable('zig_analyzer')
 Neovim's built-in `vim.lsp` client shows semantic tokens, inlay hints, and code actions; start
 with `:LspInfo` and `:checkhealth vim.lsp` when the server does not attach.
 
+With the plugin, the server's run, debug, and test code lenses are enabled. The lenses appear
+above their declarations; put the cursor on the declaration line and run
+`:lua vim.lsp.codelens.run()`; map it if you like. Run and test commands open in a terminal
+buffer. Debug uses nvim-dap and reports when it is not installed. Without the plugin, a client that
+lists `zig-analyzer.run` and `zig-analyzer.debug` in `experimental.commands.commands` receives the
+lenses and must execute their commands itself; see [Other clients](#other-clients).
+
 ## Vim
 
 The [plugin](https://github.com/jinzhongjia/zig-analyzer.vim) registers the server with

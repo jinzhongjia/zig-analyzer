@@ -259,6 +259,7 @@ fn concat(arena: Allocator, parts: []const []const []const u8) Allocator.Error![
 /// The runnables of a file, in the order of their declarations
 pub fn compute(server: *Server, ctx: *Db.Ctx, arena: Allocator, file: FileId) ![]const Runnable {
     if (std.mem.endsWith(u8, server.vfs.path(file), ".zon")) return &.{};
+    if (project_set.fileContext(server, file) == .library) return &.{};
     const found = try entries(arena, try ctx.get(syntax_q.FileItemTree, file), try ctx.get(syntax_q.FileAstIdMap, file));
     if (found.len == 0) return &.{};
     var c: Collector = .{ .arena = arena, .lines = try Server.fileLines(ctx, arena, file), .enc = server.encoding };
@@ -302,8 +303,16 @@ fn projectRunnables(server: *Server, ws: *Workspace, arena: Allocator, file: Fil
     var modules: std.AutoHashMapUnmanaged(u32, void) = .empty;
     for ([_]?*const CompileSet.Result{ if (ws.compile_set) |*s| s else null, if (ws.resolve_set) |*s| s else null }) |set| {
         const s = set orelse continue;
-        if (s.files.get(file)) |m| try modules.put(arena, m.module, {});
-        for (s.others.keys()) |o| if (o.file == file) try modules.put(arena, o.module, {});
+        if (s.files.get(file)) |m| {
+            // The standard library is not a project module; its sentinel is not an index into
+            // `model.modules`.
+            if (m.module == CompileSet.std_module) return;
+            try modules.put(arena, m.module, {});
+        }
+        for (s.others.keys()) |o| if (o.file == file) {
+            if (o.module == CompileSet.std_module) return;
+            try modules.put(arena, o.module, {});
+        };
     }
 
     // The steps each top-level step depends on, directly or not

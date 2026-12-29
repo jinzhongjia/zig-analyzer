@@ -9,6 +9,8 @@ local name = 'zig_analyzer'
 function M.setup(opts)
   opts = vim.deepcopy(opts or {})
   require('zig-analyzer.update').setup(opts)
+  require('zig-analyzer.runnables').setup(opts)
+  opts.debug_adapter = nil
   opts.check_updates = nil
   if opts.settings and opts.settings['zig-analyzer'] == nil then
     opts.settings = { ['zig-analyzer'] = opts.settings }
@@ -17,6 +19,7 @@ function M.setup(opts)
   vim.lsp.enable(name)
   M.create_command()
   M.link_highlights()
+  require('zig-analyzer.runnables').attach()
 end
 
 --- Downloads and verifies a release of the server, and starts it (see `:ZigAnalyzer install`).

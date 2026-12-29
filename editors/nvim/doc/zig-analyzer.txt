@@ -144,6 +144,15 @@ the server to send `zig-analyzer/healthChanged` (through `capabilities` in
 `lsp/zig_analyzer.lua`), and a health or status view that is shown updates
 itself, keeping the focus and the cursor.
 
+                                                     *zig-analyzer-runnables*
+The plugin enables the server's run, debug, and test code lenses. They appear
+above their declarations; put the cursor on the declaration line and run
+`:lua vim.lsp.codelens.run()`; map it as you like.
+Run and test commands start in a terminal buffer. Debug builds the runnable
+and starts nvim-dap; it needs nvim-dap and an adapter of `debug_adapter`
+(default `lldb`). Set it in setup():
+    require('zig-analyzer').setup({ debug_adapter = 'codelldb' })
+
 Run |:checkhealth| zig-analyzer to check the server and Zig executables. When a
 server is running, it also shows what the server reports: the zig in use, the
 state of each project, the problems, and the recent warnings. Without a

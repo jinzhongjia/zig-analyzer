@@ -98,7 +98,12 @@ return {
   settings = { ['zig-analyzer'] = vim.empty_dict() },
   -- The server tells that its health changed (no payload) to clients that ask for it; the health
   -- and status views that are shown request it again
-  capabilities = { experimental = { ['zig-analyzer/healthChanged'] = true } },
+  capabilities = {
+    experimental = {
+      ['zig-analyzer/healthChanged'] = true,
+      commands = { commands = { 'zig-analyzer.run', 'zig-analyzer.debug' } },
+    },
+  },
   handlers = {
     ['zig-analyzer/healthChanged'] = function(_, _, ctx)
       require('zig-analyzer').health_changed(ctx.client_id)
