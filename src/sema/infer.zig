@@ -1787,12 +1787,18 @@ const Inferrer = struct {
         };
         if (eq(u8, name, "@Struct") or eq(u8, name, "@Union")) {
             const container = if (eq(u8, name, "@Struct")) "Struct" else "Union";
+            // With the number of names known, the compiler's `*const [names.len]T` is given as
+            // is: `&@splat(x)` has no other way to learn the array length
+            const len: ?u64 = if (args.len > 2 and i >= 3) inf.namesLen(args[2]) else null;
             return switch (i) {
                 0 => try inf.stdType(&.{ "builtin", "Type", "ContainerLayout" }),
                 1 => try ip.optionalOf(.type_type),
                 2 => names,
-                3 => types,
-                4 => try lang.slice(inf, &.{ "builtin", "Type", container, "FieldAttributes" }),
+                3 => if (len) |n| try ip.ptrTo(try ip.get(.{ .array_type = .{ .len = n, .child = .type_type } }), .one, true) else types,
+                4 => blk: {
+                    const t = try inf.stdType(&.{ "builtin", "Type", container, "FieldAttributes" }) orelse break :blk null;
+                    break :blk if (len) |n| try ip.ptrTo(try ip.get(.{ .array_type = .{ .len = n, .child = t } }), .one, true) else try ip.ptrTo(t, .slice, true);
+                },
                 else => null,
             };
         }
@@ -1806,6 +1812,21 @@ const Inferrer = struct {
             else => null,
         };
         return null;
+    }
+
+    /// Length of the array an already inferred argument (`&[_][]const u8{ "a", "b" }`) points to
+    fn namesLen(inf: *Inferrer, e: ExprId) ?u64 {
+        const ty = inf.get(e).ty;
+        if (ty == .unknown) return null;
+        const p = switch (inf.ip.key(ty)) {
+            .ptr_type => |p| p,
+            else => return null,
+        };
+        if (p.size != .one) return null;
+        return switch (inf.ip.key(p.child)) {
+            .array_type => |a| a.len,
+            else => null,
+        };
     }
 
     fn stdType(inf: *Inferrer, path: []const []const u8) Error!?Index {
