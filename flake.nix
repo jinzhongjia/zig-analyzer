@@ -40,7 +40,7 @@
 
             buildPhase = ''
               runHook preBuild
-              zig build -Doptimize=ReleaseSafe
+              zig build -Doptimize=ReleaseSafe -Dcpu=baseline
               runHook postBuild
             '';
 
