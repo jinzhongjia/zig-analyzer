@@ -32,6 +32,7 @@
             ];
 
             preBuild = ''
+              export ZIG_GLOBAL_CACHE_DIR="$TMPDIR/zig-cache"
               git init --quiet
               git -c user.name=builder -c user.email=builder@localhost commit --quiet --allow-empty -m source
               git tag "v${finalAttrs.version}"
