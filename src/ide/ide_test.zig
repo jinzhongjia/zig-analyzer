@@ -2187,6 +2187,7 @@ test "goto declaration of enum and struct literals in the arguments of type-cons
         \\const U = @Union(.@"extern", null, &.{"x"}, &.{u32}, &.{.{}});
         \\const E = @Enum(u8, .exhaustive, &.{"a"}, &.{0});
         \\const F = @Fn(&.{u8}, &.{.{ .@"noalias" = false }}, void, .{ .@"callconv" = .auto });
+        \\const Sp = @Struct(.auto, null, &.{"a"}, &.{u8}, &@splat(.{ .@"align" = 4 }));
         \\
     ;
     var w: World = undefined;
@@ -2209,6 +2210,8 @@ test "goto declaration of enum and struct literals in the arguments of type-cons
         .{ "noalias\" = false", "@\"noalias\"", "ParamAttributes" },
         .{ "callconv\" = .auto", "@\"callconv\"", "Attributes" },
         .{ "auto });", "auto", "CallingConvention" },
+        // `&@splat(...)`: the array length comes from the names
+        .{ "align\" = 4", "@\"align\"", "FieldAttributes" },
     };
     for (cases, 0..) |c, i| {
         const at = std.mem.indexOf(u8, text, c[0]).?;
