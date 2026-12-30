@@ -993,6 +993,14 @@ fn fieldText(r: *Resolver, ty: Index, default_node: ?SyntaxNode) resolve.Error!F
     return .{};
 }
 
+/// Type and default value (the value `default_value_ptr` points to) of field `i` of a constructed struct
+fn reifiedFieldText(r: *Resolver, rt: InternPool.Reified, i: usize, ty: Index) resolve.Error!FieldText {
+    const d: Index = if (i < rt.field_defaults.len) rt.field_defaults[i] else .unknown;
+    if (d == .unknown or ty == .unknown) return fieldText(r, ty, null);
+    const text = try render.typedValueAlloc(r, .{ .ty = ty, .val = d });
+    return .{ .detail = text, .annotation = try std.fmt.allocPrint(r.arena, ": {s}", .{text}) };
+}
+
 /// The default value node of a struct field declaration; in an enum or union field the
 /// expression after `=` is a tag value
 fn fieldDefaultNode(r: *Resolver, file: FileId, item: u32) resolve.Error!?SyntaxNode {
@@ -2707,9 +2715,9 @@ fn initFields(r: *Resolver, out: *Collector, t: Index, given: []const Body.Field
     const ip = r.ctx.db.env.ip;
     if (named and isUnion(ip, t)) return;
     if (ip.key(t) == .reified_type) {
-        outer: for (try eval.fieldNames(r, t)) |f| {
+        outer: for (try eval.fieldNames(r, t), 0..) |f, i| {
             for (given) |g| if (g.name) |n| if (std.mem.eql(u8, n, f.name)) continue :outer;
-            const text = try fieldText(r, f.ty, null);
+            const text = try reifiedFieldText(r, ip.key(t).reified_type, i, f.ty);
             try out.add(.{ .label = f.name, .kind = .field, .detail = text.detail, .type_annotation = text.annotation });
         }
         return;

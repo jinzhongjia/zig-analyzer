@@ -1456,7 +1456,7 @@ pub fn eqlTypes(ip: *InternPool, a: Index, b: Index) ?bool {
             const y = kb.reified_type;
             if (x.file != y.file or x.owner != y.owner or x.expr != y.expr or x.kind != y.kind or x.layout != y.layout) break :blk false;
             if (x.nonexhaustive != y.nonexhaustive or !eqlNames(x.names, y.names) or !std.mem.eql(i128, x.values, y.values)) break :blk false;
-            if (x.attrs_unknown != y.attrs_unknown or !std.mem.eql(u64, x.field_aligns, y.field_aligns) or !std.mem.eql(bool, x.comptime_fields, y.comptime_fields)) break :blk false;
+            if (x.attrs_unknown != y.attrs_unknown or !std.mem.eql(u64, x.field_aligns, y.field_aligns) or !std.mem.eql(bool, x.comptime_fields, y.comptime_fields) or !std.mem.eql(Index, x.field_defaults, y.field_defaults)) break :blk false;
             const tag: ?bool = if (x.tag == null or y.tag == null) x.tag == null and y.tag == null else eqlTypes(ip, x.tag.?, y.tag.?);
             break :blk all(&.{ tag, eqlTypeLists(ip, x.types, y.types) });
         },

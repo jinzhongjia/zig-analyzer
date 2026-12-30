@@ -5650,6 +5650,7 @@ const Evaluator = struct {
                 .types = types,
                 .field_aligns = attrs.aligns,
                 .comptime_fields = attrs.comptimes,
+                .field_defaults = attrs.defaults,
                 .attrs_unknown = attrs.unknown,
             }));
         }
@@ -7372,6 +7373,7 @@ const Evaluator = struct {
         nonexhaustive: bool = false,
         field_aligns: []const u64 = &.{},
         comptime_fields: []const bool = &.{},
+        field_defaults: []const Index = &.{},
         attrs_unknown: bool = false,
     }) Error!Index {
         const tree = try ev.r.itemTree(f.file);
@@ -7389,6 +7391,7 @@ const Evaluator = struct {
             .nonexhaustive = spec.nonexhaustive,
             .field_aligns = spec.field_aligns,
             .comptime_fields = spec.comptime_fields,
+            .field_defaults = spec.field_defaults,
             .attrs_unknown = spec.attrs_unknown,
         } });
     }
@@ -7786,6 +7789,7 @@ const Evaluator = struct {
     const ReifiedAttrs = struct {
         aligns: []const u64 = &.{},
         comptimes: []const bool = &.{},
+        defaults: []const Index = &.{},
         /// A comptime field has no default value
         comptime_without_default: bool = false,
         unknown: bool = false,
@@ -7839,6 +7843,8 @@ const Evaluator = struct {
         if (try ev.elemCount(attrs) != n) return error.Abort;
         const aligns = try ev.a.alloc(u64, n);
         const comptimes = try ev.a.alloc(bool, n);
+        const defaults = try ev.a.alloc(Index, n);
+        var any_default = false;
         var any_align = false;
         var any_comptime = false;
         var comptime_without_default = false;
@@ -7852,12 +7858,26 @@ const Evaluator = struct {
                 if (default.v == .unknown) return error.Abort;
                 if (ev.isNullRepr(default) or default.is(.null_value)) comptime_without_default = true;
             }
+            defaults[i] = blk: {
+                if (is_union) break :blk .unknown;
+                const d = ev.fieldAccess(null, attr, "default_value_ptr") catch |err| switch (err) {
+                    error.Abort => break :blk .unknown,
+                    else => |e| return e,
+                };
+                const frozen = try ev.freeze(d) orelse break :blk .unknown;
+                break :blk switch (ev.ip.key(frozen)) {
+                    .ptr_value => |p| p.pointee,
+                    else => .unknown,
+                };
+            };
+            any_default = any_default or defaults[i] != .unknown;
             any_align = any_align or al.* != 0;
             any_comptime = any_comptime or ct.*;
         }
         return .{
             .aligns = if (any_align) aligns else &.{},
             .comptimes = if (any_comptime) comptimes else &.{},
+            .defaults = if (any_default) defaults else &.{},
             .comptime_without_default = comptime_without_default,
         };
     }
