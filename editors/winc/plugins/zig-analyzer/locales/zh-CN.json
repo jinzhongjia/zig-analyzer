@@ -1,6 +1,5 @@
 {
   "plugin.name": "zig-analyzer",
   "plugin.description": "使用 zig-analyzer 语言服务器，为 Zig 提供补全、诊断、跳转、重命名、悬停提示、内联提示和语义高亮。",
-  "requires.server": "未安装 zig-analyzer 语言服务器。可以用 Homebrew（brew install jinzhongjia/tap/zig-analyzer）、Scoop 或 AUR 安装，或把 GitHub 上的发布版放进 PATH。",
-  "command.installServer": "zig-analyzer：用 Homebrew 安装服务器"
+  "requires.server": "未安装 zig-analyzer 语言服务器。可以用 Homebrew（brew install jinzhongjia/tap/zig-analyzer）、Scoop 或 AUR 安装，或把 GitHub 上的发布版放进 PATH。"
 }

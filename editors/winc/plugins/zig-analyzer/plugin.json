@@ -5,32 +5,49 @@
   "license": "MIT",
   "id": "jinzhongjia.zig-analyzer",
   "name": "%plugin.name%",
-  "version": "0.1.0",
-  "winc": ">=0.3.798",
+  "version": "0.2.0",
+  "winc": ">=0.4.0",
   "description": "%plugin.description%",
   "permissions": [
-    { "kind": "process", "command": "zig-analyzer" },
-    { "kind": "process", "command": "brew", "args": ["install", "jinzhongjia/tap/zig-analyzer"] }
+    {
+      "kind": "process",
+      "command": "zig-analyzer"
+    },
+    {
+      "kind": "process",
+      "command": "brew"
+    }
   ],
   "requires": [
     {
       "program": "zig-analyzer",
       "message": "%requires.server%",
-      "url": "https://github.com/jinzhongjia/zig-analyzer#installation",
-      "install": "install-server"
+      "url": "https://github.com/jinzhongjia/zig-analyzer#installation"
     }
   ],
   "contributes": {
-    "languageServers": [{ "language": "zig", "command": "zig-analyzer" }],
-    "commands": [
+    "languageServers": [
       {
-        "id": "install-server",
-        "title": "%command.installServer%",
-        "shell": false,
-        "command": "brew",
-        "args": ["install", "jinzhongjia/tap/zig-analyzer"],
-        "in": "terminal",
-        "platforms": ["macos", "linux"]
+        "language": "zig",
+        "command": "zig-analyzer",
+        "versionArgs": [
+          "--version"
+        ],
+        "settingsSection": "zig-analyzer",
+        "rootMarkers": [
+          {
+            "files": [
+              "build.zig"
+            ],
+            "pick": "nearest"
+          }
+        ],
+        "install": [
+          {
+            "via": "brew",
+            "command": "brew install jinzhongjia/tap/zig-analyzer"
+          }
+        ]
       }
     ]
   }
