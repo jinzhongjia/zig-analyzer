@@ -13,6 +13,9 @@
         "aarch64-darwin"
       ];
       forAllSystems = nixpkgs.lib.genAttrs systems;
+      packageVersion = builtins.head (
+        builtins.match ".*\\.version = \"([^\"]+)\".*" (builtins.readFile ./build.zig.zon)
+      );
     in
     {
       packages = forAllSystems (
@@ -23,7 +26,7 @@
         {
           default = pkgs.stdenv.mkDerivation (finalAttrs: {
             pname = "zig-analyzer";
-            version = "0.10.0";
+            version = packageVersion;
             src = self;
 
             nativeBuildInputs = [
