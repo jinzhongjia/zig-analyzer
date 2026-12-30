@@ -4353,6 +4353,25 @@ fn expectCompletions(decls: []const u8, cases: []const struct { []const u8, []co
     }
 }
 
+test "completion right after `.` that is stuck to a `{` lists the members of the path" {
+    const decls =
+        \\const ns = struct {
+        \\    pub const alpha = 1;
+        \\    pub const inner = struct { pub const beta = 2; };
+        \\};
+        \\
+    ;
+    try expectCompletions(decls, &.{
+        .{ "const a = [_]ns.<|>{};", "alpha inner" },
+        .{ "const a = [_]ns.inner.<|>{};", "beta" },
+        .{ "const a = ns.<|>{};", "alpha inner" },
+        .{ "const a = [_]ns.<|>{ 1, 2 };", "alpha inner" },
+        // With a prefix or without the braces it already worked
+        .{ "const a = [_]ns.al<|>{};", "alpha inner" },
+        .{ "const a = [_]ns.<|>;", "alpha inner" },
+    });
+}
+
 test "completion: enum literals at unnamed elements of array, slice and tuple initializers" {
     const decls =
         \\const Color = enum { red, green, blue };

@@ -1182,7 +1182,15 @@ fn suffixExpr(p: *Parser) Error!CM {
                     try p.bump();
                     lhs = try m.complete(p, .unwrap_optional);
                 },
-                .l_brace => return lhs,
+                .l_brace => {
+                    // `foo.{`: a literal on the next element or line starts a new expression, but
+                    // a `.` stuck to `foo` is a field access whose name is still being typed
+                    if (!p.atAdjacent()) return lhs;
+                    const m = try lhs.precede(p);
+                    try p.bump();
+                    try p.err("expected field name");
+                    lhs = try m.complete(p, .field_access);
+                },
                 else => {
                     // `foo.` is not finished yet: keep the field access structure,
                     // which completion relies on

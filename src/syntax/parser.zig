@@ -113,6 +113,13 @@ pub const Parser = struct {
         return false;
     }
 
+    /// Whether the current token directly follows the previous significant token, with no
+    /// whitespace or comment in between
+    pub fn atAdjacent(p: *const Parser) bool {
+        if (p.pos == 0 or p.pos >= p.significant.len) return false;
+        return p.significant[p.pos - 1] + 1 == p.significant[p.pos];
+    }
+
     // ── Consuming tokens ────────────────────────────────────────────────
 
     pub fn bump(p: *Parser) Allocator.Error!void {

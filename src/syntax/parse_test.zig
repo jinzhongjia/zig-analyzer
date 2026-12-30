@@ -190,6 +190,29 @@ test "recovery: incomplete field access keeps structure" {
     );
 }
 
+test "recovery: `foo.` stuck to a `{` is a field access without a name" {
+    try expectTree(
+        \\const a = foo.{};
+    ,
+        \\source_file@0..17
+        \\  var_decl@0..17
+        \\    keyword_const "const"
+        \\    identifier "a"
+        \\    equal "="
+        \\    init_expr@10..16
+        \\      field_access@10..14
+        \\        name_ref@10..13
+        \\          identifier "foo"
+        \\        period "."
+        \\      init_list@14..16
+        \\        l_brace "{"
+        \\        r_brace "}"
+        \\    semicolon ";"
+        \\error@14: expected field name
+        \\
+    );
+}
+
 test "recovery: garbage tokens in a statement do not affect later statements" {
     try expectTree(
         \\fn f() void {
