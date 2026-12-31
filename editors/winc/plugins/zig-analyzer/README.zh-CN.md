@@ -27,9 +27,9 @@
 因此位于子文件夹的项目（例如仓库中的 `app/build.zig`）无需单独打开那个子文件夹。没有 `build.zig`
 时，以打开的文件夹为根。
 
-在 `build.zig` 中 `@import` 尚未拉取的依赖，或 `build.zig.zon` 里缺少哈希的依赖条目上，服务器会提供快速修复
-（代码操作菜单），运行 `zig build --fetch` 或 `zig fetch` 并把哈希写进清单。这些服务器命令由 Winc 自己执行，
-插件无需额外代码。
+在 `build.zig` 中 `@import` 尚未拉取的依赖时，服务器会提供快速修复（代码操作菜单），运行 `zig build --fetch`
+并重启项目。在 `build.zig.zon` 里有 URL 但缺少哈希的依赖条目上，提供运行 `zig fetch` 并把哈希写进清单的
+快速修复；只有 `path` 的依赖没有哈希修复。这些服务器命令由 Winc 自己执行，插件无需额外代码。
 
 ## 设置
 

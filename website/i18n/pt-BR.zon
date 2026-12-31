@@ -158,11 +158,11 @@
     \\<code>M-x zig-analyzer-status</code>, <code>zig-analyzer-file-status</code>, <code>zig-analyzer-syntax-tree</code>, <code>zig-analyzer-module-graph</code>, <code>zig-analyzer-reload-workspace</code>, <code>zig-analyzer-restart</code> e <code>zig-analyzer-show-log</code>. <a href="https://github.com/jinzhongjia/zig-analyzer.el">Repositório do pacote →</a>
     ,
 
-    .@"config.winc.p1" = "Winc 0.3.798+ com o módulo Language Servers ativado. Escolha <strong>Settings &gt; Plugins &gt; Browse</strong>, procure por <code>zig-analyzer</code> e instale-o. Ou escolha <strong>Settings &gt; Plugins &gt; Add Plugin &gt; Install from Git URL</strong> e digite:",
+    .@"config.winc.p1" = "Winc 0.4.0+ com o módulo Language Servers ativado. Escolha <strong>Settings &gt; Plugins &gt; Browse</strong>, procure por <code>zig-analyzer</code> e instale-o. Ou escolha <strong>Settings &gt; Plugins &gt; Add Plugin &gt; Install from Git URL</strong> e digite:",
     .@"config.winc.p2" = "O plugin executa o <code>zig-analyzer</code> do <code>PATH</code>. Se ele não for encontrado, a página do plugin oferece <strong>Install</strong> no macOS e no Linux, que executa <code>brew install jinzhongjia/tap/zig-analyzer</code>. No Windows, ou sem o Homebrew, instale antes o servidor de outra forma.",
     .@"config.winc.p3" = "As opções do servidor ficam em <code>lsp.servers</code>, no <code>config.json</code> do Winc, com o nome do programa como chave; mantenha a chave interna <code>zig-analyzer</code>. As mudanças são enviadas ao servidor em execução.",
     .@"config.winc.p4" =
-    \\Abra a pasta que contém <code>build.zig</code>: um projeto em uma subpasta não é carregado a partir da raiz do repositório. <a href="https://github.com/jinzhongjia/zig-analyzer.winc">Repositório do plugin →</a>
+    \\Abra a pasta que contém <code>build.zig</code>. O Winc usa como raiz do projeto a pasta mais próxima acima do arquivo que contém <code>build.zig</code>, então um projeto em uma subpasta é encontrado sem abri-la separadamente. <a href="https://github.com/jinzhongjia/zig-analyzer.winc">Repositório do plugin →</a>
     ,
 
     .@"config.other.p1" = "Qualquer cliente LSP funciona sem plugin. Inicie o <code>zig-analyzer</code> via stdio sem argumentos, associe-o aos arquivos <code>.zig</code> e <code>.zon</code>, use como raiz o diretório mais próximo com <code>build.zig</code> ou <code>.git</code> e desative o ZLS para que só um servidor rode. As configurações vão em <code>initializationOptions</code>, ou na seção <code>zig-analyzer</code> de <code>workspace/configuration</code>. Por exemplo, Helix:",

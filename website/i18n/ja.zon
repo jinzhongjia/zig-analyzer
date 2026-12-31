@@ -158,11 +158,11 @@
     \\<code>M-x zig-analyzer-status</code>、<code>zig-analyzer-file-status</code>、<code>zig-analyzer-syntax-tree</code>、<code>zig-analyzer-module-graph</code>、<code>zig-analyzer-reload-workspace</code>、<code>zig-analyzer-restart</code>、<code>zig-analyzer-show-log</code>。<a href="https://github.com/jinzhongjia/zig-analyzer.el">パッケージのリポジトリ →</a>
     ,
 
-    .@"config.winc.p1" = "Winc 0.3.798+ で Language Servers モジュールを有効にします。<strong>Settings &gt; Plugins &gt; Browse</strong> を選び、<code>zig-analyzer</code> を検索してインストールします。または <strong>Settings &gt; Plugins &gt; Add Plugin &gt; Install from Git URL</strong> を選び、次を入力します：",
+    .@"config.winc.p1" = "Winc 0.4.0+ で Language Servers モジュールを有効にします。<strong>Settings &gt; Plugins &gt; Browse</strong> を選び、<code>zig-analyzer</code> を検索してインストールします。または <strong>Settings &gt; Plugins &gt; Add Plugin &gt; Install from Git URL</strong> を選び、次を入力します：",
     .@"config.winc.p2" = "プラグインは <code>zig-analyzer</code> を <code>PATH</code> から起動します。見つからない場合、macOS と Linux ではプラグインのページに <strong>Install</strong> が表示され、<code>brew install jinzhongjia/tap/zig-analyzer</code> を実行します。Windows の場合や Homebrew がない場合は、先に別の方法でサーバーをインストールしてください。",
     .@"config.winc.p3" = "サーバーのオプションは <code>lsp.servers</code> の下に、プログラム名をキーとして書きます。場所は Winc の <code>config.json</code> です。内側の <code>zig-analyzer</code> キーは残してください。変更は実行中のサーバーに送られます。",
     .@"config.winc.p4" =
-    \\<code>build.zig</code> のあるフォルダーを開いてください。サブフォルダーにあるプロジェクトは、リポジトリのルートからは読み込まれません。<a href="https://github.com/jinzhongjia/zig-analyzer.winc">プラグインのリポジトリ →</a>
+    \\<code>build.zig</code> のあるフォルダーを開いてください。Winc はファイルの上位で最も近い <code>build.zig</code> のあるフォルダーをプロジェクトのルートにするため、サブフォルダーにあるプロジェクトも単独で開かずに見つかります。<a href="https://github.com/jinzhongjia/zig-analyzer.winc">プラグインのリポジトリ →</a>
     ,
 
     .@"config.other.p1" = "どの LSP クライアントもプラグインなしで使えます。<code>zig-analyzer</code> を引数なしで stdio 経由で起動し、<code>.zig</code> と <code>.zon</code> ファイルに関連付け、<code>build.zig</code> または <code>.git</code> を含む最も近いディレクトリをルートにし、サーバーが 1 つだけ動くよう ZLS を無効にします。設定は <code>initializationOptions</code>、または <code>workspace/configuration</code> の <code>zig-analyzer</code> セクションに書きます。Helix の例：",

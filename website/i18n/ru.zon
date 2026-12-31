@@ -158,11 +158,11 @@
     \\<code>M-x zig-analyzer-status</code>, <code>zig-analyzer-file-status</code>, <code>zig-analyzer-syntax-tree</code>, <code>zig-analyzer-module-graph</code>, <code>zig-analyzer-reload-workspace</code>, <code>zig-analyzer-restart</code> и <code>zig-analyzer-show-log</code>. <a href="https://github.com/jinzhongjia/zig-analyzer.el">Репозиторий пакета →</a>
     ,
 
-    .@"config.winc.p1" = "Winc 0.3.798+ с включённым модулем Language Servers. Выберите <strong>Settings &gt; Plugins &gt; Browse</strong>, найдите <code>zig-analyzer</code> и установите его. Или выберите <strong>Settings &gt; Plugins &gt; Add Plugin &gt; Install from Git URL</strong> и введите:",
+    .@"config.winc.p1" = "Winc 0.4.0+ с включённым модулем Language Servers. Выберите <strong>Settings &gt; Plugins &gt; Browse</strong>, найдите <code>zig-analyzer</code> и установите его. Или выберите <strong>Settings &gt; Plugins &gt; Add Plugin &gt; Install from Git URL</strong> и введите:",
     .@"config.winc.p2" = "Плагин запускает <code>zig-analyzer</code> из <code>PATH</code>. Если сервер не найден, на странице плагина в macOS и Linux есть кнопка <strong>Install</strong>, которая выполняет <code>brew install jinzhongjia/tap/zig-analyzer</code>. В Windows или без Homebrew сначала установите сервер другим способом.",
     .@"config.winc.p3" = "Параметры сервера задаются в <code>lsp.servers</code> в файле Winc <code>config.json</code>, ключ — имя программы; внутренний ключ <code>zig-analyzer</code> нужно сохранить. Изменения отправляются работающему серверу.",
     .@"config.winc.p4" =
-    \\Откройте папку, в которой лежит <code>build.zig</code>: проект во вложенной папке не загружается из корня репозитория. <a href="https://github.com/jinzhongjia/zig-analyzer.winc">Репозиторий плагина →</a>
+    \\Откройте папку, в которой лежит <code>build.zig</code>. Winc берёт корнем проекта ближайшую папку выше файла, содержащую <code>build.zig</code>, поэтому проект во вложенной папке находится без отдельного открытия. <a href="https://github.com/jinzhongjia/zig-analyzer.winc">Репозиторий плагина →</a>
     ,
 
     .@"config.other.p1" = "Любой LSP-клиент работает без плагина. Запустите <code>zig-analyzer</code> через stdio без аргументов, свяжите его с файлами <code>.zig</code> и <code>.zon</code>, используйте как корень ближайший каталог с <code>build.zig</code> или <code>.git</code> и отключите ZLS, чтобы работал только один сервер. Настройки задаются в <code>initializationOptions</code> или в разделе <code>zig-analyzer</code> запроса <code>workspace/configuration</code>. Например, Helix:",

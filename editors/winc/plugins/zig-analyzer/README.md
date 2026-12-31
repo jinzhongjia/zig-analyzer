@@ -31,9 +31,10 @@ the nearest folder above the file that contains a `build.zig` as its project roo
 subfolder (for example `app/build.zig` in a repository) is found without opening that subfolder on
 its own. Without a `build.zig`, the opened folder is the root.
 
-On an `@import` in `build.zig` of a dependency that is not fetched yet, and on a dependency
-entry in `build.zig.zon` that has no hash, the server offers quick fixes (the code action menu) that
-run `zig build --fetch` or `zig fetch` and write the hash into the manifest. Winc runs these server
+On an `@import` in `build.zig` of a dependency that is not fetched yet, the server offers a quick fix
+(the code action menu) that runs `zig build --fetch` and restarts the project. On a dependency entry
+in `build.zig.zon` that has a URL but no hash, it offers a quick fix that runs `zig fetch` and writes
+the hash into the manifest; a dependency with only a `path` has no hash fix. Winc runs these server
 commands itself, so they need no plugin code.
 
 ## Settings

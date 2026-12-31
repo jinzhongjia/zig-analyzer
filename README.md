@@ -37,7 +37,7 @@ A language server (LSP) for Zig, built on an incremental query engine. Website: 
 | Emacs | Package [zig-analyzer.el](https://github.com/jinzhongjia/zig-analyzer.el), developed in [`editors/emacs`](editors/emacs) (Eglot, lsp-mode) |
 | Sublime Text | LSP package, see [docs/editors.md](docs/editors.md#sublime-text) |
 | Kate | Built-in LSP client, see [docs/editors.md](docs/editors.md#kate) |
-| Winc 0.3.798+ | Plugin [zig-analyzer.winc](https://github.com/jinzhongjia/zig-analyzer.winc), developed in [`editors/winc`](editors/winc) |
+| Winc 0.4.0+ | Plugin [zig-analyzer.winc](https://github.com/jinzhongjia/zig-analyzer.winc), developed in [`editors/winc`](editors/winc) |
 | JetBrains IDEs | LSP4IJ, see [docs/editors.md](docs/editors.md#jetbrains-ides-lsp4ij) |
 | coc.nvim | `coc-settings.json`, see [docs/editors.md](docs/editors.md#cocnvim) |
 
