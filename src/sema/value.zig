@@ -1456,9 +1456,9 @@ pub fn eqlTypes(ip: *InternPool, a: Index, b: Index) ?bool {
             const y = kb.reified_type;
             if (x.file != y.file or x.owner != y.owner or x.expr != y.expr or x.kind != y.kind or x.layout != y.layout) break :blk false;
             if (x.nonexhaustive != y.nonexhaustive or !eqlNames(x.names, y.names) or !std.mem.eql(i128, x.values, y.values)) break :blk false;
-            if (x.attrs_unknown != y.attrs_unknown or !std.mem.eql(u64, x.field_aligns, y.field_aligns) or !std.mem.eql(bool, x.comptime_fields, y.comptime_fields)) break :blk false;
+            if (x.attrs_unknown != y.attrs_unknown or !std.mem.eql(u64, x.field_aligns, y.field_aligns) or !std.mem.eql(bool, x.comptime_fields, y.comptime_fields) or x.field_defaults.len != y.field_defaults.len) break :blk false;
             const tag: ?bool = if (x.tag == null or y.tag == null) x.tag == null and y.tag == null else eqlTypes(ip, x.tag.?, y.tag.?);
-            break :blk all(&.{ tag, eqlTypeLists(ip, x.types, y.types) });
+            break :blk all(&.{ tag, eqlTypeLists(ip, x.types, y.types), eqlDefaults(ip, x.field_defaults, y.field_defaults) });
         },
         .union_tag_type => |u| eqlTypes(ip, u, kb.union_tag_type),
         // Error sets inferred for different functions may happen to be the same
@@ -1509,6 +1509,21 @@ fn eqlFieldValues(ip: *InternPool, a: []const Index, b: []const Index, n: usize)
             continue;
         };
         if (!eq) return false;
+    }
+    return if (unknown) null else true;
+}
+
+/// Default values of the fields of two types constructed the same way: a type value is compared
+/// as a type, so the same type reached through different instances stays equal
+fn eqlDefaults(ip: *InternPool, a: []const Index, b: []const Index) ?bool {
+    var unknown = false;
+    for (a, b) |x, y| {
+        if (x == y) continue;
+        const r = eqlTypes(ip, x, y) orelse {
+            unknown = true;
+            continue;
+        };
+        if (!r) return false;
     }
     return if (unknown) null else true;
 }

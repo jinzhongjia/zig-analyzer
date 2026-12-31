@@ -574,6 +574,9 @@ pub const Reified = struct {
     field_aligns: []const u64 = &.{},
     /// Whether each struct field is comptime; empty when none is
     comptime_fields: []const bool = &.{},
+    /// Values the `default_value_ptr` of each struct field points to (`unknown` when the field has
+    /// no default value or it cannot be evaluated); empty when no field has one
+    field_defaults: []const Index = &.{},
     /// Field attributes cannot be computed (the layout is unknown)
     attrs_unknown: bool = false,
 
@@ -1028,6 +1031,7 @@ fn own(ip: *InternPool, k: Key) Allocator.Error!Key {
             out.values = try a.dupe(i128, t.values);
             out.field_aligns = try a.dupe(u64, t.field_aligns);
             out.comptime_fields = try a.dupe(bool, t.comptime_fields);
+            out.field_defaults = try a.dupe(Index, t.field_defaults);
             break :blk .{ .reified_type = out };
         },
         .aggregate => |v| .{ .aggregate = .{ .ty = v.ty, .elems = try a.dupe(Index, v.elems), .base = v.base } },
