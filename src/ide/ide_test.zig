@@ -7345,6 +7345,39 @@ fn completionLabels(text: []const u8) ![]const u8 {
     return testing.allocator.dupe(u8, try std.mem.join(w.arena.allocator(), " ", labels.items));
 }
 
+test "initializer completion of a reified struct shows the field default values" {
+    // Prevents `a: usize` without `= 123` for `.default_value_ptr = &@as(usize, 123)` (issue #651)
+    const cases = [_]struct { []const u8, []const u8, []const u8 }{
+        .{ "&@splat(.{ .default_value_ptr = &@as(usize, 123) })", "usize", "usize = 123" },
+        .{ "&.{.{ .default_value_ptr = &@as(usize, 7) }}", "usize", "usize = 7" },
+        .{ "&@splat(.{})", "usize", "usize" },
+    };
+    for (cases) |c| {
+        var w: World = undefined;
+        try w.init();
+        defer w.deinit();
+        const text = try std.fmt.allocPrint(w.arena.allocator(),
+            \\const std = @import("std");
+            \\const S = @Struct(.auto, null, &.{{"a"}}, &.{{{s}}}, {s});
+            \\test {{
+            \\    const s = S{{ .<|> }};
+            \\    _ = s;
+            \\}}
+            \\
+        , .{ c[1], c[0] });
+        const added = try w.add("/p/main.zig", text);
+        try useRealStd(&w);
+        var ctx = w.db.beginRead(w.arena.allocator());
+        defer ctx.end();
+        var r = resolver(&w, &ctx);
+        const items = (try completion.complete(&r, added.file, added.cursor, .{ .auto_import = false })).items;
+        const it = for (items) |it| {
+            if (std.mem.eql(u8, it.label, "a")) break it;
+        } else return error.MissingCompletion;
+        try testing.expectEqualStrings(c[2], it.detail.?);
+    }
+}
+
 test "callsite seeding skips calls in branches the caller instance does not compile" {
     // For the first instance (Input), the call to `ensure` is in a branch that is not executed: an
     // Input instance used to still be inferred from it, completing fields that only Input has
