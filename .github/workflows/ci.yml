@@ -32,6 +32,7 @@ jobs:
       nvim: ${{ steps.detect.outputs.nvim }}
       vim: ${{ steps.detect.outputs.vim }}
       updates: ${{ steps.detect.outputs.updates }}
+      nix: ${{ steps.detect.outputs.nix }}
       emacs: ${{ steps.detect.outputs.emacs }}
       test-matrix: ${{ steps.detect.outputs.test-matrix }}
       build-matrix: ${{ steps.detect.outputs.build-matrix }}
@@ -51,8 +52,8 @@ jobs:
           HEAD: ${{ github.sha }}
         run: |
           set -euo pipefail
-          zig=false vscode=false zed=false nvim=false vim=false updates=false emacs=false full=false
-          all() { zig=true vscode=true zed=true nvim=true vim=true updates=true emacs=true; }
+          zig=false vscode=false zed=false nvim=false vim=false updates=false emacs=false nix=false full=false
+          all() { zig=true vscode=true zed=true nvim=true vim=true updates=true emacs=true nix=true; }
 
           if [ "$EVENT" != pull_request ]; then
             full=true
@@ -82,6 +83,7 @@ jobs:
                 editors/vim/*) vim=true ;;
                 updates/*) updates=true ;;
                 editors/emacs/*) emacs=true ;;
+                flake.nix|flake.lock) nix=true ;;
                 # The Winc plugin is a manifest that only Winc itself can check
                 editors/winc/*) ;;
                 docs/*|assets/*|README*|CHANGELOG.md|LICENSE|AGENTS.md|.agents/*|.claude/*|.gitignore|.github/workflows/mirror.yml) ;;
@@ -149,7 +151,7 @@ jobs:
           build_matrix=$(printf '%s' "$build_matrix" | tr -d '\n')
           corpus_matrix=$(printf '%s' "$corpus_matrix" | tr -d '\n')
 
-          printf 'Jobs: full=%s zig=%s vscode=%s zed=%s nvim=%s vim=%s updates=%s emacs=%s\n' "$full" "$zig" "$vscode" "$zed" "$nvim" "$vim" "$updates" "$emacs"
+          printf 'Jobs: full=%s zig=%s vscode=%s zed=%s nvim=%s vim=%s updates=%s emacs=%s nix=%s\n' "$full" "$zig" "$vscode" "$zed" "$nvim" "$vim" "$updates" "$emacs" "$nix"
           printf 'Test matrix: %s\n' "$test_matrix"
           printf 'Build matrix: %s\n' "$build_matrix"
           printf 'Corpus matrix: %s\n' "$corpus_matrix"
@@ -162,6 +164,7 @@ jobs:
             printf 'vim=%s\n' "$vim"
             printf 'updates=%s\n' "$updates"
             printf 'emacs=%s\n' "$emacs"
+            printf 'nix=%s\n' "$nix"
             printf 'test-matrix=%s\n' "$test_matrix"
             printf 'build-matrix=%s\n' "$build_matrix"
             printf 'corpus-matrix=%s\n' "$corpus_matrix"
@@ -182,6 +185,18 @@ jobs:
         run: node updates/test/worker.test.mjs
       - name: The Worker bundles
         run: npx --yes wrangler@4.163.0 deploy --dry-run --config updates/wrangler.jsonc
+
+  nix:
+    name: Nix flake
+    needs: changes
+    if: needs.changes.outputs.nix == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - name: Build the package
+        run: nix build --no-link -L .#packages.x86_64-linux.default
 
   test:
     name: Test (${{ matrix.os }}, Zig ${{ matrix.zig }}, ${{ matrix.optimize }})
