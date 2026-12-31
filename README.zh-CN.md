@@ -37,7 +37,7 @@
 | Emacs | 插件 [zig-analyzer.el](https://github.com/jinzhongjia/zig-analyzer.el)，在 [`editors/emacs`](editors/emacs) 中开发（Eglot、lsp-mode） |
 | Sublime Text | LSP 插件，见 [docs/editors.md](docs/editors.md#sublime-text) |
 | Kate | 内置 LSP 客户端，见 [docs/editors.md](docs/editors.md#kate) |
-| Winc 0.3.798+ | 插件 [zig-analyzer.winc](https://github.com/jinzhongjia/zig-analyzer.winc)，在 [`editors/winc`](editors/winc) 中开发 |
+| Winc 0.4.0+ | 插件 [zig-analyzer.winc](https://github.com/jinzhongjia/zig-analyzer.winc)，在 [`editors/winc`](editors/winc) 中开发 |
 | JetBrains IDE | LSP4IJ，见 [docs/editors.md](docs/editors.md#jetbrains-ides-lsp4ij) |
 | coc.nvim | `coc-settings.json`，见 [docs/editors.md](docs/editors.md#cocnvim) |
 

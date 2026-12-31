@@ -158,11 +158,11 @@
     \\<code>M-x zig-analyzer-status</code>, <code>zig-analyzer-file-status</code>, <code>zig-analyzer-syntax-tree</code>, <code>zig-analyzer-module-graph</code>, <code>zig-analyzer-reload-workspace</code>, <code>zig-analyzer-restart</code>, and <code>zig-analyzer-show-log</code>. <a href="https://github.com/jinzhongjia/zig-analyzer.el">Package repository →</a>
     ,
 
-    .@"config.winc.p1" = "Winc 0.3.798+ with the Language Servers module on. Choose <strong>Settings &gt; Plugins &gt; Browse</strong>, search for <code>zig-analyzer</code>, and install it. Or choose <strong>Settings &gt; Plugins &gt; Add Plugin &gt; Install from Git URL</strong> and enter:",
+    .@"config.winc.p1" = "Winc 0.4.0+ with the Language Servers module on. Choose <strong>Settings &gt; Plugins &gt; Browse</strong>, search for <code>zig-analyzer</code>, and install it. Or choose <strong>Settings &gt; Plugins &gt; Add Plugin &gt; Install from Git URL</strong> and enter:",
     .@"config.winc.p2" = "The plugin runs <code>zig-analyzer</code> from <code>PATH</code>. When it is missing, the plugin page offers <strong>Install</strong> on macOS and Linux, which runs <code>brew install jinzhongjia/tap/zig-analyzer</code>. On Windows, or without Homebrew, install the server another way first.",
     .@"config.winc.p3" = "Server options go under <code>lsp.servers</code> in Winc's <code>config.json</code>, keyed by the program name; keep the inner <code>zig-analyzer</code> key. Changes are sent to the running server.",
     .@"config.winc.p4" =
-    \\Open the folder that contains <code>build.zig</code>: a project in a subfolder is not loaded from the repository root. <a href="https://github.com/jinzhongjia/zig-analyzer.winc">Plugin repository →</a>
+    \\Open the folder that contains <code>build.zig</code>. Winc uses the nearest folder above the file that contains <code>build.zig</code> as the project root, so a project in a subfolder is found without opening it on its own. <a href="https://github.com/jinzhongjia/zig-analyzer.winc">Plugin repository →</a>
     ,
 
     .@"config.other.p1" = "Any LSP client works without a plugin. Start <code>zig-analyzer</code> over stdio with no arguments, attach it to <code>.zig</code> and <code>.zon</code> files, use the nearest directory with <code>build.zig</code> or <code>.git</code> as the root, and turn off ZLS so that only one server runs. Settings go in <code>initializationOptions</code>, or in the <code>zig-analyzer</code> section of <code>workspace/configuration</code>. For example, Helix:",

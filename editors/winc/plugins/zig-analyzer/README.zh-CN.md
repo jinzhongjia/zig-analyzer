@@ -8,7 +8,7 @@
 
 ## 需要
 
-- Winc 0.3.798 或更高版本，并打开“语言服务器”模块。
+- Winc 0.4.0 或更高版本，并打开“语言服务器”模块。
 - `PATH` 中的 `zig-analyzer`。本插件只启动这一个程序。
   - macOS 和 Linux：`brew install jinzhongjia/tap/zig-analyzer`
   - Windows：`scoop bucket add jin https://github.com/jinzhongjia/scoop-bucket`，然后
@@ -19,15 +19,17 @@
   分析。
 
 找不到服务器时，状态栏会显示未找到，插件页会列出它并给出安装说明的链接。在 macOS 和 Linux 上，
-插件页还会提供“安装”，在终端中运行 `brew install jinzhongjia/tap/zig-analyzer`（命令
-“zig-analyzer：用 Homebrew 安装服务器”作用相同），结束后 Winc 会重新查找服务器。没有 Homebrew
-时，请用其他方式安装。
+插件页还会提供“安装”，在终端中运行 `brew install jinzhongjia/tap/zig-analyzer`（需要你同意），结束后 Winc 会重新查找服务器。没有 Homebrew 时，请用其他方式安装。
 
 ## 使用
 
-打开含有 `build.zig` 的文件夹，再打开其中的 Zig 文件。Winc 把打开的文件夹作为服务器的工作区，因此
-只有 `build.zig` 在这个文件夹里时才会加载项目。位于子文件夹的项目（例如仓库中的 `app/build.zig`）
-需要单独打开那个子文件夹。
+打开含有 `build.zig` 的文件夹，再打开其中的 Zig 文件。项目根目录是文件上层最近的含 `build.zig` 的文件夹，
+因此位于子文件夹的项目（例如仓库中的 `app/build.zig`）无需单独打开那个子文件夹。没有 `build.zig`
+时，以打开的文件夹为根。
+
+在 `build.zig` 中 `@import` 尚未拉取的依赖时，服务器会提供快速修复（代码操作菜单），运行 `zig build --fetch`
+并重启项目。在 `build.zig.zon` 里有 URL 但缺少哈希的依赖条目上，提供运行 `zig fetch` 并把哈希写进清单的
+快速修复；只有 `path` 的依赖没有哈希修复。这些服务器命令由 Winc 自己执行，插件无需额外代码。
 
 ## 设置
 

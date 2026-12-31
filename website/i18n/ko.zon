@@ -158,11 +158,11 @@
     \\<code>M-x zig-analyzer-status</code>, <code>zig-analyzer-file-status</code>, <code>zig-analyzer-syntax-tree</code>, <code>zig-analyzer-module-graph</code>, <code>zig-analyzer-reload-workspace</code>, <code>zig-analyzer-restart</code>, <code>zig-analyzer-show-log</code>. <a href="https://github.com/jinzhongjia/zig-analyzer.el">패키지 저장소 →</a>
     ,
 
-    .@"config.winc.p1" = "Winc 0.3.798+에서 Language Servers 모듈을 켜세요. <strong>Settings &gt; Plugins &gt; Browse</strong>를 선택하고 <code>zig-analyzer</code>를 검색해 설치하세요. 또는 <strong>Settings &gt; Plugins &gt; Add Plugin &gt; Install from Git URL</strong>을 선택하고 다음을 입력합니다:",
+    .@"config.winc.p1" = "Winc 0.4.0+에서 Language Servers 모듈을 켜세요. <strong>Settings &gt; Plugins &gt; Browse</strong>를 선택하고 <code>zig-analyzer</code>를 검색해 설치하세요. 또는 <strong>Settings &gt; Plugins &gt; Add Plugin &gt; Install from Git URL</strong>을 선택하고 다음을 입력합니다:",
     .@"config.winc.p2" = "플러그인은 <code>zig-analyzer</code>를 <code>PATH</code>에서 찾아 실행합니다. 없으면 macOS와 Linux에서는 플러그인 페이지에 <strong>Install</strong>이 표시되며, <code>brew install jinzhongjia/tap/zig-analyzer</code>를 실행합니다. Windows이거나 Homebrew가 없으면 먼저 다른 방법으로 서버를 설치하세요.",
     .@"config.winc.p3" = "서버 옵션은 <code>lsp.servers</code> 아래에 프로그램 이름을 키로 하여 Winc의 <code>config.json</code>에 적습니다. 안쪽의 <code>zig-analyzer</code> 키는 그대로 두세요. 변경 사항은 실행 중인 서버로 전송됩니다.",
     .@"config.winc.p4" =
-    \\<code>build.zig</code>가 있는 폴더를 여세요. 하위 폴더에 있는 프로젝트는 저장소 루트에서 로드되지 않습니다. <a href="https://github.com/jinzhongjia/zig-analyzer.winc">플러그인 저장소 →</a>
+    \\<code>build.zig</code>가 있는 폴더를 여세요. Winc는 파일 위쪽에서 가장 가까운 <code>build.zig</code>가 있는 폴더를 프로젝트 루트로 사용하므로, 하위 폴더의 프로젝트도 따로 열지 않아도 찾습니다. <a href="https://github.com/jinzhongjia/zig-analyzer.winc">플러그인 저장소 →</a>
     ,
 
     .@"config.other.p1" = "어떤 LSP 클라이언트든 플러그인 없이 동작합니다. <code>zig-analyzer</code>를 인수 없이 stdio로 시작하고, <code>.zig</code>와 <code>.zon</code> 파일에 연결하고, <code>build.zig</code> 또는 <code>.git</code>이 있는 가장 가까운 디렉터리를 루트로 쓰고, 서버가 하나만 실행되도록 ZLS를 끄세요. 설정은 <code>initializationOptions</code>나 <code>workspace/configuration</code>의 <code>zig-analyzer</code> 섹션에 넣습니다. 예를 들어 Helix:",

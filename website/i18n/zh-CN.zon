@@ -158,11 +158,11 @@
     \\<code>M-x zig-analyzer-status</code>、<code>zig-analyzer-file-status</code>、<code>zig-analyzer-syntax-tree</code>、<code>zig-analyzer-module-graph</code>、<code>zig-analyzer-reload-workspace</code>、<code>zig-analyzer-restart</code> 和 <code>zig-analyzer-show-log</code>。<a href="https://github.com/jinzhongjia/zig-analyzer.el">软件包仓库 →</a>
     ,
 
-    .@"config.winc.p1" = "需要 Winc 0.3.798+，并开启 Language Servers 模块。选择 <strong>设置 &gt; 插件 &gt; 浏览</strong>，搜索 <code>zig-analyzer</code> 并安装。也可以选择 <strong>设置 &gt; 插件 &gt; 添加插件 &gt; 从 Git 地址安装</strong>，然后输入：",
+    .@"config.winc.p1" = "需要 Winc 0.4.0+，并开启 Language Servers 模块。选择 <strong>设置 &gt; 插件 &gt; 浏览</strong>，搜索 <code>zig-analyzer</code> 并安装。也可以选择 <strong>设置 &gt; 插件 &gt; 添加插件 &gt; 从 Git 地址安装</strong>，然后输入：",
     .@"config.winc.p2" = "插件运行 <code>zig-analyzer</code>，从 <code>PATH</code> 中查找。找不到时，插件页面在 macOS 和 Linux 上提供 <strong>Install</strong>，它会运行 <code>brew install jinzhongjia/tap/zig-analyzer</code>。在 Windows 上或没有 Homebrew 时，请先用其他方式安装服务器。",
     .@"config.winc.p3" = "服务器选项写在 <code>lsp.servers</code> 下，以程序名为键，位于 Winc 的 <code>config.json</code> 中；内层的 <code>zig-analyzer</code> 键需要保留。修改会发送给正在运行的服务器。",
     .@"config.winc.p4" =
-    \\请打开 <code>build.zig</code> 所在的文件夹：从仓库根目录打开时，不会加载子文件夹中的项目。<a href="https://github.com/jinzhongjia/zig-analyzer.winc">插件仓库 →</a>
+    \\请打开 <code>build.zig</code> 所在的文件夹。Winc 以文件上层最近的含 <code>build.zig</code> 的文件夹为项目根目录，因此子文件夹中的项目无需单独打开。<a href="https://github.com/jinzhongjia/zig-analyzer.winc">插件仓库 →</a>
     ,
 
     .@"config.other.p1" = "任何 LSP 客户端不装插件也能使用。通过 stdio 启动不带参数的 <code>zig-analyzer</code>，关联 <code>.zig</code> 和 <code>.zon</code> 文件，以最近的含有 <code>build.zig</code> 或 <code>.git</code> 的目录为根目录，并关闭 ZLS，确保只运行一个服务器。设置写在 <code>initializationOptions</code> 中，或 <code>workspace/configuration</code> 的 <code>zig-analyzer</code> 节中。以 Helix 为例：",

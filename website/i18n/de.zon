@@ -158,11 +158,11 @@
     \\<code>M-x zig-analyzer-status</code>, <code>zig-analyzer-file-status</code>, <code>zig-analyzer-syntax-tree</code>, <code>zig-analyzer-module-graph</code>, <code>zig-analyzer-reload-workspace</code>, <code>zig-analyzer-restart</code> und <code>zig-analyzer-show-log</code>. <a href="https://github.com/jinzhongjia/zig-analyzer.el">Paket-Repository →</a>
     ,
 
-    .@"config.winc.p1" = "Winc 0.3.798+ mit eingeschaltetem Modul „Language Servers“. Wähle <strong>Settings &gt; Plugins &gt; Browse</strong>, suche nach <code>zig-analyzer</code> und installiere das Plugin. Oder wähle <strong>Settings &gt; Plugins &gt; Add Plugin &gt; Install from Git URL</strong> und gib ein:",
+    .@"config.winc.p1" = "Winc 0.4.0+ mit eingeschaltetem Modul „Language Servers“. Wähle <strong>Settings &gt; Plugins &gt; Browse</strong>, suche nach <code>zig-analyzer</code> und installiere das Plugin. Oder wähle <strong>Settings &gt; Plugins &gt; Add Plugin &gt; Install from Git URL</strong> und gib ein:",
     .@"config.winc.p2" = "Das Plugin startet <code>zig-analyzer</code> aus dem <code>PATH</code>. Fehlt es, bietet die Plugin-Seite unter macOS und Linux <strong>Install</strong> an, was <code>brew install jinzhongjia/tap/zig-analyzer</code> ausführt. Unter Windows oder ohne Homebrew installiere den Server vorher auf anderem Weg.",
     .@"config.winc.p3" = "Serveroptionen stehen unter <code>lsp.servers</code> in Wincs <code>config.json</code>, mit dem Programmnamen als Schlüssel; behalte den inneren Schlüssel <code>zig-analyzer</code> bei. Änderungen werden an den laufenden Server gesendet.",
     .@"config.winc.p4" =
-    \\Öffne den Ordner, der <code>build.zig</code> enthält: Ein Projekt in einem Unterordner wird vom Wurzelverzeichnis des Repositorys aus nicht geladen. <a href="https://github.com/jinzhongjia/zig-analyzer.winc">Plugin-Repository →</a>
+    \\Öffne den Ordner, der <code>build.zig</code> enthält. Winc nimmt als Projektwurzel den nächsten übergeordneten Ordner der Datei mit <code>build.zig</code>; ein Projekt in einem Unterordner wird also gefunden, ohne es einzeln zu öffnen. <a href="https://github.com/jinzhongjia/zig-analyzer.winc">Plugin-Repository →</a>
     ,
 
     .@"config.other.p1" = "Jeder LSP-Client funktioniert ohne Plugin. Starte <code>zig-analyzer</code> über stdio ohne Argumente, verknüpfe ihn mit <code>.zig</code>- und <code>.zon</code>-Dateien, nutze das nächste Verzeichnis mit <code>build.zig</code> oder <code>.git</code> als Wurzel und schalte ZLS ab, damit nur ein Server läuft. Einstellungen gehören in <code>initializationOptions</code> oder in den Abschnitt <code>zig-analyzer</code> von <code>workspace/configuration</code>. Zum Beispiel Helix:",

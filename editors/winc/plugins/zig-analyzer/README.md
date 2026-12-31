@@ -9,7 +9,7 @@ official Zig plugin (`winc.zig`) adds build, run, and test commands and works al
 
 ## Requirements
 
-- Winc 0.3.798 or later, with the Language Servers module turned on.
+- Winc 0.4.0 or later, with the Language Servers module turned on.
 - The `zig-analyzer` server in `PATH`. The plugin starts only this program.
   - macOS and Linux: `brew install jinzhongjia/tap/zig-analyzer`
   - Windows: `scoop bucket add jin https://github.com/jinzhongjia/scoop-bucket`, then
@@ -21,16 +21,21 @@ official Zig plugin (`winc.zig`) adds build, run, and test commands and works al
 
 When the server is missing, the status bar says it was not found, and the plugin page lists it with
 a link to the installation guide. On macOS and Linux the plugin page also offers **Install**, which
-runs `brew install jinzhongjia/tap/zig-analyzer` in the terminal (the command **zig-analyzer:
-Install Server with Homebrew** does the same); Winc looks for the server again when it finishes.
-Without Homebrew, install the server another way.
+runs `brew install jinzhongjia/tap/zig-analyzer` in the terminal after you agree; Winc looks for
+the server again when it finishes. Without Homebrew, install the server another way.
 
 ## Usage
 
-Open the folder that contains `build.zig` and then a Zig file. Winc gives the server the opened
-folder as its workspace, so the project is loaded only when its `build.zig` is in that folder. A
-project in a subfolder (for example `app/build.zig` in a repository) needs that subfolder opened
-on its own.
+Open the folder that contains `build.zig` and then a Zig file. Winc gives the server
+the nearest folder above the file that contains a `build.zig` as its project root, so a project in a
+subfolder (for example `app/build.zig` in a repository) is found without opening that subfolder on
+its own. Without a `build.zig`, the opened folder is the root.
+
+On an `@import` in `build.zig` of a dependency that is not fetched yet, the server offers a quick fix
+(the code action menu) that runs `zig build --fetch` and restarts the project. On a dependency entry
+in `build.zig.zon` that has a URL but no hash, it offers a quick fix that runs `zig fetch` and writes
+the hash into the manifest; a dependency with only a `path` has no hash fix. Winc runs these server
+commands itself, so they need no plugin code.
 
 ## Settings
 

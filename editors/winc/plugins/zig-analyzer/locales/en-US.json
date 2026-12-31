@@ -1,6 +1,5 @@
 {
   "plugin.name": "zig-analyzer",
   "plugin.description": "Completion, diagnostics, navigation, rename, hover, inlay hints and semantic highlighting for Zig with the zig-analyzer language server.",
-  "requires.server": "The zig-analyzer language server is not installed. Install it with Homebrew (brew install jinzhongjia/tap/zig-analyzer), Scoop or the AUR, or put a release from GitHub in PATH.",
-  "command.installServer": "zig-analyzer: Install Server with Homebrew"
+  "requires.server": "The zig-analyzer language server is not installed. Install it with Homebrew (brew install jinzhongjia/tap/zig-analyzer), Scoop or the AUR, or put a release from GitHub in PATH."
 }
