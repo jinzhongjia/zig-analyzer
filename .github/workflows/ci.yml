@@ -320,7 +320,7 @@ jobs:
       # The smoke test opens editors/test-project, which the server loads with the zig in PATH
       - name: Build the server
         run: zig build
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -366,7 +366,7 @@ jobs:
       - name: Build the server
         run: zig build
       # The install test signs its fake releases with Node
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
       - name: Neovim plugin
@@ -394,12 +394,12 @@ jobs:
       - name: Build the server
         run: zig build
       # The install test signs its fake releases with Node
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
       # yegappan/lsp needs a newer Vim than Ubuntu's (9.1.0016): build the version the tests were
       # written with
-      - uses: rhysd/action-setup-vim@febef33995d6649302e9d88dda81e071b68f16a7 # v1.6.1
+      - uses: rhysd/action-setup-vim@6bdd3f21930f4d3603cae241f2addd0df566dad8 # v1.6.2
         id: vim
         with:
           version: v9.2.1178
@@ -467,7 +467,7 @@ jobs:
           clone https://github.com/jrblevin/markdown-mode "$deps/markdown-mode" 6a3ba88f18e0b3d4a736e2490d795a9b03967d85
           clone https://github.com/magnars/s.el "$deps/s" 7393fa6fa305403e628058c0ec78c35d610fab05
       # The install test signs its fake releases with Node
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
       - name: Emacs package

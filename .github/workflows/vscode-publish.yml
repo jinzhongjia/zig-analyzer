@@ -33,7 +33,7 @@ jobs:
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$GITHUB_REF_NAME is not on main"; exit 1; }
           package=$(node -p 'require("./editors/vscode/package.json").version')
           test "$package" = "$version" || { echo "::error::editors/vscode/package.json has version $package, the tag is $GITHUB_REF_NAME"; exit 1; }
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
